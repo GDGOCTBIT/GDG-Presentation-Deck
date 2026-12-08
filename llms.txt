@@ -1,19 +1,20 @@
 # Intero-PPT deck format
 
-> Intero-PPT plays live, interactive slide decks written in Markdown. A deck is one folder: `decks/<slug>/deck.md` plus `decks/<slug>/assets/` for images and videos. This file is everything an agent needs to write a new deck or convert a PowerPoint (.pptx) deck into this format, with step-by-step reveals, animated diagrams, polls and speaker notes. Validate every deck with `bun run check <slug>` before handing it over.
+> Intero-PPT plays live, interactive slide decks written in Markdown. A deck is one folder in the GitHub repository GDGOCTBIT/GDG-Presentation-Deck: `decks/<slug>/deck.md` plus `decks/<slug>/assets/` for images and videos. This file is everything an agent needs to write a new deck or convert a PowerPoint (.pptx) deck into this format, with step-by-step reveals, animated diagrams, polls and speaker notes. Validate every deck with `bun run check <slug>` before handing it over.
 
 ## Workflow
 
 1. Pick a slug: lowercase letters, digits and dashes, at most 61 characters (`intro-to-git`). It becomes the URL `/d/<slug>`.
-2. Create `decks/<slug>/deck.md`, and put media in `decks/<slug>/assets/`.
+2. In a clone of the repository, create `decks/<slug>/deck.md`, and put media in `decks/<slug>/assets/`.
 3. Run `bun run check <slug>`. It parses the deck exactly as the server does, lists every slide with its grid position, widget and step count, and fails on bad widget blocks or missing media. Fix everything it reports.
-4. A running server caches a deck once it has been opened. After editing files on disk, restart the server (`bun run dev` restarts on its own when code changes, but not when decks change), or save through the editor at `/d/<slug>/edit`.
+4. Commit and push to `main`. The site reads decks from GitHub: a new deck appears in the library at once, and a deck that is already open picks up the new commit within about a minute (unless someone has an unpublished draft of it in the editor).
 
-Writing through HTTP instead of the file system (presenter cookie required):
+Writing through the site's HTTP API instead of git (presenter cookie required):
 - `POST /login` with body `{"password": "..."}` sets the `auth` cookie.
-- `POST /api/decks` with body `{"title": "My deck"}` creates a deck from a template and returns `{"slug": "..."}`.
-- `PUT /d/<slug>/raw` with the Markdown as the body saves it. It returns 400 and the reason if the deck is invalid, and keeps the old version.
-- `POST /d/<slug>/upload?name=<file>` with the raw file as the body uploads media (25 MB max) and returns `{"name": "<stored name>"}`. The stored name is lowercased and unsafe characters become `-`, so use the returned name.
+- `POST /api/decks` with body `{"title": "My deck"}` creates a deck from a template (a commit) and returns `{"slug": "..."}`.
+- `PUT /d/<slug>/raw` with the Markdown as the body saves a draft that everyone watching sees. It returns 400 and the reason if the deck is invalid, and keeps the old draft.
+- `POST /d/<slug>/publish` commits the draft to GitHub. A 409 means the file changed on GitHub since; calling it again replaces that version.
+- `POST /d/<slug>/upload?name=<file>` with the raw file as the body commits media (25 MB max) and returns `{"name": "<stored name>"}`. The stored name is lowercased and unsafe characters become `-`, so use the returned name.
 
 ## Deck structure
 
@@ -85,7 +86,7 @@ arrow  ID FROM TO ["label"] [hidden]            FROM and TO must be shapes decla
 // a line starting with // is a comment
 ```
 
-`W` is a percent of stage width and `H` a percent of stage height. Colours: `l0` blue (box default), `l1` coral, `l2` mint (chip default), `l3` violet (circle default), `l4` pink, `l5` cyan.
+`W` is a percent of stage width and `H` a percent of stage height. Colours: `l0` Google blue (box default), `l1` red, `l2` green (chip default), `l3` purple (circle default), `l4` pink, `l5` cyan. Every shape gets the GDG ink outline.
 
 Actions in `step:` lines. Actions marked "ID…" take several IDs separated by spaces. Arrows respond to `show`, `hide`, `glow`, `unglow`, `dim`, `undim` and `label`; the rest apply to shapes only.
 
@@ -214,7 +215,7 @@ Goal: the same content and order, rebuilt so it plays well live. Don't paste scr
 | Speaker notes | `???` followed by the notes. |
 | A "questions?" or quiz slide | `poll` or `ask`. |
 | An exercise slide | Instructions, then a `timer`. |
-| Transitions, themes, fonts, colours, slide numbers, footers, logos | Drop them. The player supplies the theme, transitions and progress. |
+| Transitions, themes, fonts, colours, slide numbers, footers, logos | Drop them. The player supplies the GDG On Campus look (each column gets the next brand colour), the logo, transitions and progress. |
 
 ### Extracting with python-pptx
 
@@ -358,5 +359,5 @@ label: Create a branch, commit, merge it into main
 ## Optional
 
 - `decks/feature-tour/deck.md` is a working deck that uses every feature above.
-- `widgets/scene.ts` (top comment) is the authoritative scene syntax; `widgets/*.ts` define every widget's `parse` rules.
+- `widgets/*.ts` define every widget's `parse` rules; this file documents them.
 - New widget types are added in code (`widgets/types.ts`, registered in `widgets/index.ts`), not in decks.

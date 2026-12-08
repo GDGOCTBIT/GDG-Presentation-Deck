@@ -1,5 +1,5 @@
 import { fields, type Widget } from "../types";
-import { apply, stateAt, type State } from "./model";
+import { apply, type State, stateAt } from "./model";
 import { renderGraph } from "./render";
 
 type Cfg = { commands: string[]; sandbox: boolean };
@@ -10,7 +10,7 @@ export const gitGraph: Widget<Cfg> = {
   parse(body) {
     const { lines, field } = fields(body);
     const commands = lines.filter((l) => l.startsWith("- ")).map((l) => l.slice(2).trim());
-    stateAt(commands, commands.length); // reject a bad script on save, not mid-workshop
+    stateAt(commands, commands.length);
     return { commands, sandbox: field("sandbox") === "true" };
   },
 
@@ -41,7 +41,7 @@ export const gitGraph: Widget<Cfg> = {
           show(`$ git ${input.value.replace(/^git\s+/, "")}`);
           input.value = "";
         } catch (err) {
-          show((err as Error).message, true); // the user typed it, so tell them why it failed
+          show((err as Error).message, true);
         }
       };
       host.append(form);

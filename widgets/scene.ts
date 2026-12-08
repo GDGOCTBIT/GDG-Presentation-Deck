@@ -1,17 +1,5 @@
 import { tokens, type Widget } from "./types";
 
-/*
-Animated diagrams written as code. Coordinates are percentages of a 2:1 stage.
-
-  box   ID "Label" X Y [W H] [l0-l5] [hidden]
-  chip  ID "Label" X Y [W H] [l0-l5] [hidden]
-  circle ID "Label" X Y [W H] [l0-l5] [hidden]
-  text  ID "Label" X Y [hidden]
-  arrow ID FROM TO ["label"] [hidden]
-  step: show ID…, hide ID…, move ID X Y, glow ID…, unglow ID…, dim ID…, undim ID…,
-        pulse ID…, color ID l3, label ID "new text"
-*/
-
 type Kind = "box" | "chip" | "circle" | "text";
 type Common = { id: string; label: string; color: number; shown: boolean; glow: boolean; dim: boolean };
 type Item = Common & { kind: Kind; x: number; y: number; w: number; h: number };
@@ -30,21 +18,37 @@ const num = (s: string | undefined, what: string) => {
   if (s === undefined || !Number.isFinite(n)) throw new Error(`scene: ${what} must be a number, got "${s ?? ""}"`);
   return n;
 };
-const lane = (s: string) => /^l[0-5]$/.test(s) ? Number(s[1]) : undefined;
+const lane = (s: string) => (/^l[0-5]$/.test(s) ? Number(s[1]) : undefined);
 
 function applyOp(s: State, op: string[]) {
   const [verb, id, ...rest] = op;
   const target = s.items[id!] ?? s.arrows[id!];
   const ids = [id!, ...rest].map((i) => s.items[i] ?? s.arrows[i]).filter((t) => t !== undefined);
   switch (verb) {
-    case "show": ids.forEach((t) => (t.shown = true)); break;
-    case "hide": ids.forEach((t) => (t.shown = false)); break;
-    case "glow": ids.forEach((t) => (t.glow = true)); break;
-    case "unglow": ids.forEach((t) => (t.glow = false)); break;
-    case "dim": ids.forEach((t) => (t.dim = true)); break;
-    case "undim": ids.forEach((t) => (t.dim = false)); break;
-    case "color": target!.color = lane(rest[0]!)!; break;
-    case "label": target!.label = rest[0]!; break;
+    case "show":
+      for (const t of ids) t.shown = true;
+      break;
+    case "hide":
+      for (const t of ids) t.shown = false;
+      break;
+    case "glow":
+      for (const t of ids) t.glow = true;
+      break;
+    case "unglow":
+      for (const t of ids) t.glow = false;
+      break;
+    case "dim":
+      for (const t of ids) t.dim = true;
+      break;
+    case "undim":
+      for (const t of ids) t.dim = false;
+      break;
+    case "color":
+      target!.color = lane(rest[0]!)!;
+      break;
+    case "label":
+      target!.label = rest[0]!;
+      break;
     case "move": {
       const item = s.items[id!]!;
       item.x = Number(rest[0]) * (W / 100);
@@ -56,7 +60,7 @@ function applyOp(s: State, op: string[]) {
 
 export const stateAt = (cfg: Cfg, step: number) => {
   const s = structuredClone(cfg.start);
-  for (const ops of cfg.steps.slice(0, step)) ops.forEach((op) => applyOp(s, op));
+  for (const ops of cfg.steps.slice(0, step)) for (const op of ops) applyOp(s, op);
   return s;
 };
 
@@ -70,8 +74,11 @@ export function parseScene(body: string): Cfg {
     if (!line || line.startsWith("//")) continue;
 
     if (line.startsWith("step:")) {
-      // commas inside quotes belong to labels, not to the op list
-      const ops = line.slice(5).split(/,(?=(?:[^"]*"[^"]*")*[^"]*$)/).map((o) => tokens(o.trim())).filter((o) => o.length);
+      const ops = line
+        .slice(5)
+        .split(/,(?=(?:[^"]*"[^"]*")*[^"]*$)/)
+        .map((o) => tokens(o.trim()))
+        .filter((o) => o.length);
       for (const [verb, id, ...rest] of ops) {
         if (!VERBS.has(verb!)) throw new Error(`scene: unknown action "${verb}" in: ${line}`);
         if (!known(id)) throw new Error(`scene: unknown id "${id ?? ""}" in: ${line}`);
@@ -80,7 +87,8 @@ export function parseScene(body: string): Cfg {
           num(rest[0], "move x");
           num(rest[1], "move y");
         }
-        if (verb === "color" && lane(rest[0] ?? "") === undefined) throw new Error(`scene: color takes l0-l5, got "${rest[0] ?? ""}"`);
+        if (verb === "color" && lane(rest[0] ?? "") === undefined)
+          throw new Error(`scene: color takes l0-l5, got "${rest[0] ?? ""}"`);
         if (verb === "label" && rest[0] === undefined) throw new Error(`scene: label needs text in: ${line}`);
         for (const other of ["show", "hide", "glow", "unglow", "dim", "undim", "pulse"].includes(verb!) ? rest : []) {
           if (!known(other)) throw new Error(`scene: unknown id "${other}" in: ${line}`);
@@ -97,8 +105,16 @@ export function parseScene(body: string): Cfg {
 
     if (kind === "arrow") {
       const [, , from, to, label] = t;
-      if (!(from! in start.items) || !(to! in start.items)) throw new Error(`scene: arrow ends must be declared shapes: ${line}`);
-      start.arrows[id] = { id, from: from!, to: to!, label: label === "hidden" ? "" : (label ?? ""), color: 0, ...flags };
+      if (!(from! in start.items) || !(to! in start.items))
+        throw new Error(`scene: arrow ends must be declared shapes: ${line}`);
+      start.arrows[id] = {
+        id,
+        from: from!,
+        to: to!,
+        label: label === "hidden" ? "" : (label ?? ""),
+        color: 0,
+        ...flags,
+      };
       continue;
     }
     if (!(kind! in SIZE)) throw new Error(`scene: unknown shape "${kind}" (use box, chip, circle, text, arrow)`);
@@ -107,7 +123,11 @@ export function parseScene(body: string): Cfg {
     const sizes = extra.filter((x) => Number.isFinite(Number(x))).map(Number);
     const color = extra.map(lane).find((c) => c !== undefined) ?? COLOR[k];
     start.items[id] = {
-      id, kind: k, label: t[2] ?? "", color, ...flags,
+      id,
+      kind: k,
+      label: t[2] ?? "",
+      color,
+      ...flags,
       x: num(t[3], `${id} x`) * (W / 100),
       y: num(t[4], `${id} y`) * (H / 100),
       w: sizes[0] !== undefined ? sizes[0] * (W / 100) : SIZE[k][0],
@@ -118,8 +138,6 @@ export function parseScene(body: string): Cfg {
   return { start, steps };
 }
 
-// ---------- rendering ----------
-
 const NS = "http://www.w3.org/2000/svg";
 const svgEl = <K extends keyof SVGElementTagNameMap>(tag: K, attrs: Record<string, string | number> = {}) => {
   const e = document.createElementNS(NS, tag);
@@ -129,7 +147,6 @@ const svgEl = <K extends keyof SVGElementTagNameMap>(tag: K, attrs: Record<strin
 type Geo = { x: number; y: number; w: number; h: number };
 const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
 
-/** Point where the line from a's centre toward b leaves a's outline. */
 function edge(a: Geo, b: Geo, round: boolean) {
   const dx = b.x - a.x;
   const dy = b.y - a.y;
@@ -158,7 +175,15 @@ step: show a2, move f 85 75, unglow stage, glow repo
   mount(host, cfg) {
     const svg = svgEl("svg", { viewBox: `0 0 ${W} ${H}`, class: "scene", role: "img" });
     const defs = svgEl("defs");
-    const marker = svgEl("marker", { id: `head-${Math.random().toString(36).slice(2)}`, viewBox: "0 0 10 10", refX: 8, refY: 5, markerWidth: 7, markerHeight: 7, orient: "auto-start-reverse" });
+    const marker = svgEl("marker", {
+      id: `head-${Math.random().toString(36).slice(2)}`,
+      viewBox: "0 0 10 10",
+      refX: 8,
+      refY: 5,
+      markerWidth: 7,
+      markerHeight: 7,
+      orient: "auto-start-reverse",
+    });
     marker.append(svgEl("path", { d: "M0 0 L10 5 L0 10 z", class: "arrowhead" }));
     defs.append(marker);
     const arrowLayer = svgEl("g");
@@ -170,7 +195,16 @@ step: show a2, move f 85 75, unglow stage, glow repo
     for (const it of Object.values(cfg.start.items)) {
       const g = svgEl("g", { class: `item ${it.kind}` });
       if (it.kind === "circle") g.append(svgEl("circle", { r: Math.min(it.w, it.h) / 2 }));
-      else if (it.kind !== "text") g.append(svgEl("rect", { x: -it.w / 2, y: -it.h / 2, width: it.w, height: it.h, rx: it.kind === "chip" ? it.h / 2 : 12 }));
+      else if (it.kind !== "text")
+        g.append(
+          svgEl("rect", {
+            x: -it.w / 2,
+            y: -it.h / 2,
+            width: it.w,
+            height: it.h,
+            rx: it.kind === "chip" ? it.h / 2 : 12,
+          }),
+        );
       g.append(svgEl("text", { "text-anchor": "middle", "dominant-baseline": "central" }));
       itemLayer.append(g);
       items.set(it.id, g);
@@ -180,13 +214,18 @@ step: show a2, move f 85 75, unglow stage, glow repo
       const g = svgEl("g", { class: "arrow" });
       const path = svgEl("path", { "marker-end": `url(#${marker.id})` });
       const tag = svgEl("g", { class: "arrow-label" });
-      tag.append(svgEl("rect", { height: 30, y: -15, rx: 6 }), svgEl("text", { "text-anchor": "middle", "dominant-baseline": "central" }));
+      tag.append(
+        svgEl("rect", { height: 30, y: -15, rx: 6 }),
+        svgEl("text", { "text-anchor": "middle", "dominant-baseline": "central" }),
+      );
       g.append(path, tag);
       arrowLayer.append(g);
       arrows.set(a.id, { g, path, tag });
     }
 
-    const cur = new Map<string, Geo>(Object.values(cfg.start.items).map((i) => [i.id, { x: i.x, y: i.y, w: i.w, h: i.h }]));
+    const cur = new Map<string, Geo>(
+      Object.values(cfg.start.items).map((i) => [i.id, { x: i.x, y: i.y, w: i.w, h: i.h }]),
+    );
     let state = cfg.start;
     let last = -1;
     let frame = 0;
@@ -205,7 +244,7 @@ step: show a2, move f 85 75, unglow stage, glow repo
         const p = edge(from, to, state.items[a.from]!.kind === "circle");
         const q = edge(to, from, state.items[a.to]!.kind === "circle");
         path.setAttribute("d", `M${p.x} ${p.y} L${q.x} ${q.y}`);
-        tag.setAttribute("transform", `translate(${(p.x + q.x) / 2} ${(p.y + q.y) / 2 - 26})`); // above the line so short arrows stay visible
+        tag.setAttribute("transform", `translate(${(p.x + q.x) / 2} ${(p.y + q.y) / 2 - 26})`);
       }
     }
 
@@ -251,7 +290,7 @@ step: show a2, move f 85 75, unglow stage, glow repo
               const g = items.get(id);
               if (!g) continue;
               g.classList.remove("pulse");
-              void g.getBoundingClientRect(); // restart the CSS animation
+              void g.getBoundingClientRect();
               g.classList.add("pulse");
             }
           }

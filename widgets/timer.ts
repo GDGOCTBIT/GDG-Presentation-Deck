@@ -4,7 +4,6 @@ type Cfg = { seconds: number; label: string };
 
 const fmt = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 
-// Counts down from when the room reached this slide, so late joiners see the same clock.
 export const timer: Widget<Cfg> = {
   snippet: "```timer\nminutes: 3\nlabel: Try it on your machine\n```\n",
 
@@ -12,7 +11,8 @@ export const timer: Widget<Cfg> = {
     const { field } = fields(body);
     const minutes = Number(field("minutes") ?? 0);
     const seconds = Math.round(minutes * 60 + Number(field("seconds") ?? 0));
-    if (!Number.isFinite(seconds) || seconds <= 0 || seconds > 3 * 3600) throw new Error(`timer needs minutes: or seconds:, got:\n${body}`);
+    if (!Number.isFinite(seconds) || seconds <= 0 || seconds > 3 * 3600)
+      throw new Error(`timer needs minutes: or seconds:, got:\n${body}`);
     return { seconds, label: field("label") ?? "" };
   },
 

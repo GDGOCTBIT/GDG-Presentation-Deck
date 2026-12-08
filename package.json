@@ -3,16 +3,35 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "bun --watch server.ts",
-    "start": "bun server.ts",
+    "build": "rm -rf public/chunks && bun build src/client.tsx src/library.tsx src/editor.tsx --root src --outdir public --production --splitting --chunk-naming chunks/[name]-[hash].[ext]",
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "types": "wrangler types",
     "test": "bun test",
-    "check": "bun scripts/check.ts"
+    "check": "bun scripts/check.ts",
+    "typecheck": "tsc && tsc -p worker",
+    "lint": "biome check .",
+    "format": "biome check --write ."
   },
   "devDependencies": {
+    "@biomejs/biome": "^2.6.10",
     "@types/bun": "latest",
-    "typescript": "^5"
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "typescript": "^5",
+    "wrangler": "^4.171.1"
   },
   "dependencies": {
-    "qrcode-generator": "^2.0.4"
+    "@emotion/react": "^11.14.0",
+    "@emotion/styled": "^11.14.1",
+    "@mui/icons-material": "^9.6.0",
+    "@mui/material": "^9.6.0",
+    "marked": "^18.4.1",
+    "qrcode-generator": "^2.0.4",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "imports": {
+    "#widgets": "./widgets/index.ts"
   }
 }

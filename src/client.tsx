@@ -1,16 +1,14 @@
 import qrcode from "qrcode-generator";
+import { widgets } from "../widgets";
+import { type Ctx, h, type Mounted } from "../widgets/types";
 import { openCanvas } from "./canvas";
 import type { Slide } from "./deck";
-import { REACTIONS } from "./shared";
-import { themeButton, toggleTheme } from "./theme";
-import { widgets } from "../widgets";
-import { h, type Ctx, type Mounted } from "../widgets/types";
+import { Chrome, type Overlay } from "./ui/Chrome";
+import { mount } from "./ui/mui";
 
 type Pos = { slide: number; step: number };
-type Overlay = "qr" | "help" | null;
 
 const slug = location.pathname.split("/")[2]!;
-// ?preview is the editor's iframe: local navigation only, no socket, position kept in the hash.
 const preview = new URLSearchParams(location.search).has("preview");
 const deck: Slide[] = await (await fetch(`/d/${slug}/deck.json`)).json();
 const { role }: { role: "presenter" | "viewer" } = await (await fetch("/me")).json();
@@ -18,13 +16,19 @@ const presenter = role === "presenter";
 const drives = presenter && !preview;
 const $ = (sel: string) => document.querySelector<HTMLElement>(sel)!;
 const app = $("#app");
-const hud = $("#hud");
-const progress = $("#progress");
-const notes = $("#notes");
 const floats = $("#floats");
 const laser = document.body.appendChild(h("div", { id: "laser", hidden: true }));
-const overlayEl = document.body.appendChild(h("div", { id: "overlay", hidden: true }));
-const titles = deck.map((s, i) => new DOMParser().parseFromString(s.html, "text/html").querySelector("h1, h2")?.textContent ?? `Slide ${i + 1}`);
+const chrome = mount($("#chrome"));
+const qrSvg = (() => {
+  const qr = qrcode(0, "M");
+  qr.addData(`${location.origin}/d/${slug}`);
+  qr.make();
+  return qr.createSvgTag({ cellSize: 8, margin: 2, scalable: true });
+})();
+const titles = deck.map(
+  (s, i) =>
+    new DOMParser().parseFromString(s.html, "text/html").querySelector("h1, h2")?.textContent ?? `Slide ${i + 1}`,
+);
 
 const [hs, ht, hc] = location.hash.slice(1).split(".").map(Number);
 let live: Pos = { slide: 0, step: 0 };
@@ -34,10 +38,10 @@ let online = 0;
 let showNotes = false;
 let laserOn = false;
 let overlay: Overlay = null;
-let shownOverlay: Overlay = null;
+let notesHtml = "";
 let results: Record<number, unknown> = {};
 const mine = new Map<number, unknown>();
-let liveSince = performance.now(); // local clock time when the room entered the live slide
+let liveSince = performance.now();
 let openedAt = performance.now();
 let shown: Pos = { slide: -1, step: -1 };
 let mounted: Mounted | undefined;
@@ -48,40 +52,38 @@ const send = (msg: object) => socket?.readyState === WebSocket.OPEN && socket.se
 
 const at = (col: number, row: number) => deck.findIndex((s) => s.col === col && s.row === row);
 
-/** Arrow keys walk the grid: ← → between columns, ↑ ↓ within one. Steps on the current slide come first. */
 function move(p: Pos, dir: "left" | "right" | "up" | "down"): Pos {
   const s = deck[p.slide]!;
   const forward = dir === "right" || dir === "down";
   if (forward && p.step < s.steps) return { ...p, step: p.step + 1 };
   if (!forward && p.step > 0) return { ...p, step: p.step - 1 };
-  const i = { right: at(s.col + 1, 0), left: at(s.col - 1, 0), down: at(s.col, s.row + 1), up: at(s.col, s.row - 1) }[dir];
+  const i = { right: at(s.col + 1, 0), left: at(s.col - 1, 0), down: at(s.col, s.row + 1), up: at(s.col, s.row - 1) }[
+    dir
+  ];
   if (i < 0) return p;
   return { slide: i, step: forward ? 0 : deck[i]!.steps };
 }
 
-/** Space and the ‹ › buttons go through every slide in order, down each column. */
 const next = (p: Pos): Pos =>
-  p.step < deck[p.slide]!.steps ? { ...p, step: p.step + 1 }
-  : p.slide < deck.length - 1 ? { slide: p.slide + 1, step: 0 }
-  : p;
+  p.step < deck[p.slide]!.steps
+    ? { ...p, step: p.step + 1 }
+    : p.slide < deck.length - 1
+      ? { slide: p.slide + 1, step: 0 }
+      : p;
 const prev = (p: Pos): Pos =>
-  p.step > 0 ? { ...p, step: p.step - 1 }
-  : p.slide > 0 ? { slide: p.slide - 1, step: deck[p.slide - 1]!.steps }
-  : p;
+  p.step > 0 ? { ...p, step: p.step - 1 } : p.slide > 0 ? { slide: p.slide - 1, step: deck[p.slide - 1]!.steps } : p;
 
 function go(to: Pos) {
   if (drives) return void send({ t: "nav", ...to });
-  following = false; // a viewer who navigates leaves the live feed until "Back to live"
+  following = false;
   view = to;
   render();
 }
 
-// ---------- effects ----------
-
 const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 function float(emoji: string) {
-  if (floats.childElementCount > 40) return; // a burst of reactions should not flood the DOM
+  if (floats.childElementCount > 40) return;
   const el = h("span", { className: "float" }, emoji);
   el.style.left = `${70 + Math.random() * 25}%`;
   el.addEventListener("animationend", () => el.remove());
@@ -105,7 +107,10 @@ function confetti() {
 let laserHide: ReturnType<typeof setTimeout>;
 function showLaser(x: number | null, y: number | null) {
   const slide = app.querySelector(".slide");
-  if (x === null || y === null || !slide) return void (laser.hidden = true);
+  if (x === null || y === null || !slide) {
+    laser.hidden = true;
+    return;
+  }
   const r = slide.getBoundingClientRect();
   laser.hidden = false;
   laser.style.transform = `translate(${r.left + x * r.width}px, ${r.top + y * r.height}px)`;
@@ -123,12 +128,10 @@ document.addEventListener("mousemove", (e) => {
   const inside = x >= 0 && x <= 1 && y >= 0 && y <= 1;
   showLaser(inside ? x : null, inside ? y : null);
   const now = performance.now();
-  if (now - lastPointer < 40) return; // ~25 updates a second is smooth enough and cheap for 200 viewers
+  if (now - lastPointer < 40) return;
   lastPointer = now;
   send(inside ? { t: "pointer", x, y } : { t: "pointer", x: null, y: null });
 });
-
-// ---------- socket ----------
 
 function connect() {
   socket = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws?deck=${slug}`);
@@ -148,11 +151,10 @@ function connect() {
   socket.onclose = () => setTimeout(connect, 1000);
 }
 
-// ---------- slide ----------
-
-/** Draws a slide into `host`. Without a ctx it is a still: no answers, clocks at zero. */
 function paint(host: HTMLElement, slide: Slide, ctx: Ctx): Mounted | undefined {
   host.innerHTML = `<article class="slide">${slide.html}<div class="widget"></div></article>`;
+  host.dataset.tint = String(slide.col % 4);
+  host.toggleAttribute("data-cover", slide.col === 0 && slide.row === 0);
   host.querySelectorAll("[data-step]").forEach((marker, i) => {
     const target = marker.closest<HTMLElement>("li, p, blockquote, h1, h2, h3, td") ?? marker.parentElement!;
     target.classList.add("frag");
@@ -167,7 +169,7 @@ function paint(host: HTMLElement, slide: Slide, ctx: Ctx): Mounted | undefined {
 function buildSlide(slide: Slide) {
   mounted?.destroy?.();
   openedAt = performance.now();
-  notes.innerHTML = slide.notes ?? "<p>No notes for this slide.</p>";
+  notesHtml = slide.notes ?? "<p>No notes for this slide.</p>";
   const n = view.slide;
   mounted = paint(app, slide, {
     slide: n,
@@ -183,11 +185,17 @@ function buildSlide(slide: Slide) {
   });
 }
 
-/** Canvas thumbnails: every step revealed, live poll results, no input. */
 function paintThumb(host: HTMLElement, slide: Slide) {
   const i = deck.indexOf(slide);
-  const m = paint(host, slide, { slide: i, presenter: false, result: () => results[i], mine: () => undefined, answer() {}, since: () => 0 });
-  host.querySelectorAll(".frag").forEach((f) => f.classList.add("on"));
+  const m = paint(host, slide, {
+    slide: i,
+    presenter: false,
+    result: () => results[i],
+    mine: () => undefined,
+    answer() {},
+    since: () => 0,
+  });
+  for (const f of host.querySelectorAll(".frag")) f.classList.add("on");
   m?.update(slide.steps - slide.frags);
   return m;
 }
@@ -205,7 +213,7 @@ function toggleCanvas() {
     paint: paintThumb,
     pick(i) {
       toggleCanvas();
-      if (preview) parent.postMessage({ pick: i }, location.origin); // move the editor's cursor to this slide
+      if (preview) parent.postMessage({ pick: i }, location.origin);
       go({ slide: i, step: 0 });
     },
     close: toggleCanvas,
@@ -213,58 +221,16 @@ function toggleCanvas() {
   render();
 }
 
-// ---------- chrome ----------
-
-const iconBtn = (text: string, label: string, onclick: () => void, pressed?: boolean) =>
-  h("button", { type: "button", className: "icon", textContent: text, title: label, ariaLabel: label, onclick, ...(pressed === undefined ? {} : { ariaPressed: String(pressed) }) });
-const textBtn = (text: string, title: string, onclick: () => void, pressed?: boolean) =>
-  h("button", { type: "button", textContent: text, title, onclick, ...(pressed === undefined ? {} : { ariaPressed: String(pressed) }) });
-
 function toggleFullscreen() {
   if (document.fullscreenElement) document.exitFullscreen();
   else document.documentElement.requestFullscreen();
 }
+document.addEventListener("fullscreenchange", () => render());
+
 const toggle = (o: Exclude<Overlay, null>) => {
   overlay = overlay === o ? null : o;
   render();
 };
-
-function updateHud() {
-  const counter = h("span", { className: "counter" }, `${view.slide + 1} / ${deck.length}`);
-  if (preview) return hud.replaceChildren(counter, iconBtn("▦", "All slides (O)", toggleCanvas));
-
-  const left = h("div", { className: "group" },
-    ...REACTIONS.map((emoji) =>
-      h("button", { type: "button", className: "react", textContent: emoji, ariaLabel: `React ${emoji}`, onclick: () => send({ t: "react", emoji }) })));
-
-  const right = h("div", { className: "group" });
-  if (!presenter && !following) {
-    right.append(h("button", { type: "button", className: "live", textContent: "Back to live", onclick: () => { following = true; view = live; render(); } }));
-  }
-  right.append(
-    iconBtn("‹", "Previous", () => go(prev(view))),
-    counter,
-    iconBtn("›", "Next", () => go(next(view))),
-    ...(at(deck[view.slide]!.col, deck[view.slide]!.row + 1) >= 0 ? [iconBtn("⌄", "Slide below (↓)", () => go(move(view, "down")))] : []),
-    h("span", { className: "online" }, `${online} watching`),
-    iconBtn("▦", "All slides (O)", toggleCanvas),
-    themeButton(),
-    iconBtn("⛶", "Fullscreen (F)", toggleFullscreen),
-    iconBtn("?", "Keyboard shortcuts (?)", () => toggle("help")),
-  );
-  if (presenter) {
-    right.append(
-      textBtn("Notes", "Speaker notes (N)", () => { showNotes = !showNotes; render(); }, showNotes),
-      textBtn("Laser", "Laser pointer (L)", toggleLaser, laserOn),
-      textBtn("Join QR", "Show a QR code for joining (Q)", () => toggle("qr"), overlay === "qr"),
-      h("a", { href: `/d/${slug}/edit` }, "Edit"),
-      h("a", { href: "/" }, "Decks"),
-    );
-  } else {
-    right.append(textBtn("Presenter login", "Log in to present", login));
-  }
-  hud.replaceChildren(left, right);
-}
 
 function toggleLaser() {
   laserOn = !laserOn;
@@ -276,50 +242,60 @@ function toggleLaser() {
   render();
 }
 
-function renderOverlay() {
-  if (overlay === shownOverlay) return;
-  shownOverlay = overlay;
-  overlayEl.hidden = overlay === null;
-  if (overlay === null) return overlayEl.replaceChildren();
-  const close = h("button", { type: "button", className: "close", ariaLabel: "Close", onclick: () => toggle(overlay!) }, "×");
-
-  if (overlay === "qr") {
-    const url = `${location.origin}/d/${slug}`;
-    const qr = qrcode(0, "M");
-    qr.addData(url);
-    qr.make();
-    const code = h("div", { className: "qr" });
-    code.innerHTML = qr.createSvgTag({ cellSize: 8, margin: 2, scalable: true }); // generated locally from our own URL
-    overlayEl.replaceChildren(h("div", { className: "panel join" }, close, h("h2", {}, "Join on your phone"), code, h("p", { className: "url" }, url)));
-  } else {
-    const keys: [string, string][] = [
-      ["Space", "Next, in order"], ["← →", "Previous or next column"], ["↑ ↓", "Up or down a column"], ["O", "All slides on a canvas"], ["F", "Fullscreen"], ["T", "Light or dark theme"], ["?", "This list"], ["Esc", "Close"],
-      ...(presenter ? ([["N", "Speaker notes"], ["L", "Laser pointer"], ["C", "Confetti for everyone"], ["Q", "Join QR code"]] as [string, string][]) : []),
-    ];
-    overlayEl.replaceChildren(h("div", { className: "panel" }, close, h("h2", {}, "Keyboard shortcuts"),
-      h("dl", { className: "keys" }, ...keys.flatMap(([k, d]) => [h("dt", {}, h("kbd", {}, k)), h("dd", {}, d)]))));
-  }
-}
-
-async function login() {
-  const password = prompt("Presenter password");
-  if (!password) return;
-  const res = await fetch("/login", { method: "POST", body: JSON.stringify({ password }) });
-  if (res.ok) location.reload();
-  else alert("That password is not right. Ask the person running the workshop.");
+function drawChrome() {
+  const s = deck[view.slide]!;
+  chrome(
+    <Chrome
+      s={{
+        preview,
+        presenter,
+        slug,
+        slide: view.slide,
+        total: deck.length,
+        following,
+        online,
+        overlay,
+        qrSvg,
+        hasBelow: at(s.col, s.row + 1) >= 0,
+        notes: presenter && showNotes ? notesHtml : null,
+        laser: laserOn,
+      }}
+      a={{
+        prev: () => go(prev(view)),
+        next: () => go(next(view)),
+        down: () => go(move(view, "down")),
+        backToLive: () => {
+          following = true;
+          view = live;
+          render();
+        },
+        canvas: toggleCanvas,
+        fullscreen: toggleFullscreen,
+        toggle,
+        close: () => {
+          overlay = null;
+          render();
+        },
+        notes: () => {
+          showNotes = !showNotes;
+          render();
+        },
+        laser: toggleLaser,
+        react: (emoji) => send({ t: "react", emoji }),
+      }}
+    />,
+  );
 }
 
 function render() {
   const slide = deck[view.slide]!;
   if (shown.slide !== view.slide) buildSlide(slide);
-  app.querySelectorAll<HTMLElement>(".frag").forEach((f) => f.classList.toggle("on", Number(f.dataset.n) <= view.step));
+  for (const f of app.querySelectorAll<HTMLElement>(".frag"))
+    f.classList.toggle("on", Number(f.dataset.n) <= view.step);
   mounted?.update(Math.max(0, view.step - slide.frags));
-  progress.style.transform = `scaleX(${(view.slide + 1) / deck.length})`;
-  notes.hidden = !(presenter && showNotes && !preview);
-  if (preview) history.replaceState(null, "", `#${view.slide}.${view.step}.${canvas ? 1 : 0}`); // survives the reload after each save
+  if (preview) history.replaceState(null, "", `#${view.slide}.${view.step}.${canvas ? 1 : 0}`);
   canvas?.setCurrent(view.slide);
-  updateHud();
-  if (!preview) renderOverlay();
+  drawChrome();
   shown = view;
 }
 
@@ -335,16 +311,29 @@ document.addEventListener("keydown", (e) => {
   else if (k === "o") toggleCanvas();
   else if (k === "?") toggle("help");
   else if (k === "f") toggleFullscreen();
-  else if (k === "t") toggleTheme();
-  else if (k === "n" && presenter) { showNotes = !showNotes; render(); }
-  else if (k === "l" && drives) toggleLaser();
+  else if (k === "n" && presenter) {
+    showNotes = !showNotes;
+    render();
+  } else if (k === "l" && drives) toggleLaser();
   else if (k === "c" && drives) send({ t: "confetti" });
   else if (k === "q" && presenter) toggle("qr");
   else return;
   e.preventDefault();
 });
 
-// Hide the bar while the mouse rests, so the projector shows only the slide.
+let touchStart: { x: number; y: number } | undefined;
+app.addEventListener("touchstart", (e) => (touchStart = { x: e.touches[0]!.clientX, y: e.touches[0]!.clientY }), {
+  passive: true,
+});
+app.addEventListener("touchend", (e) => {
+  if (!touchStart) return;
+  const dx = e.changedTouches[0]!.clientX - touchStart.x;
+  const dy = e.changedTouches[0]!.clientY - touchStart.y;
+  touchStart = undefined;
+  if (Math.abs(dx) < 50 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+  go(dx < 0 ? next(view) : prev(view));
+});
+
 let idle: ReturnType<typeof setTimeout>;
 document.addEventListener("mousemove", () => {
   document.body.classList.remove("idle");
@@ -352,7 +341,6 @@ document.addEventListener("mousemove", () => {
   idle = setTimeout(() => document.body.classList.add("idle"), 2500);
 });
 
-// The editor tells its preview which slide the cursor is on.
 if (preview) {
   addEventListener("message", (e: MessageEvent) => {
     if (e.origin !== location.origin) return;
