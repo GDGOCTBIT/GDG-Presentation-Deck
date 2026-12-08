@@ -3,7 +3,7 @@ import { widgets } from "../widgets";
 export type Slide = {
   html: string;
   widget?: { type: string; cfg: unknown };
-  /** Reveal-on-next-press elements marked with {step}; they come before the widget's own steps. */
+  /** Reveal-on-next-press elements marked with {step} or {step:kind}; they come before the widget's own steps. */
   frags: number;
   steps: number;
   /** Speaker notes: everything after a `???` line. Only sent to the presenter. */
@@ -11,7 +11,18 @@ export type Slide = {
 };
 
 const FENCE = new RegExp("```(" + Object.keys(widgets).join("|") + ")\\n([\\s\\S]*?)```");
-const MARKER = "<i data-step></i>";
+const STEP = /[ \t]*\{step(?::(up|left|zoom|mark|strike))?\}/g;
+
+const md = (text: string) => Bun.markdown.html(text.replace(STEP, (_, kind = "up") => `<i data-step="${kind}"></i>`));
+
+/** `|||` lines split a slide into columns; a leading heading stays above them. */
+function body(text: string) {
+  const parts = text.split(/^\|\|\|$/m);
+  if (parts.length === 1) return md(text);
+  const heading = /^\s*(#{1,3} .*)\n/.exec(parts[0]!);
+  if (heading) parts[0] = parts[0]!.slice(heading[0].length);
+  return `${heading ? md(heading[1]!) : ""}<div class="cols">${parts.map((p) => `<div>${md(p)}</div>`).join("")}</div>`;
+}
 
 function media(html: string, slug: string) {
   return html
@@ -32,8 +43,8 @@ export function parseDeck(md: string, slug: string): Slide[] {
       const m = FENCE.exec(src);
       const widget = m ? { type: m[1]!, cfg: widgets[m[1]!]!.parse(m[2]!) } : undefined;
       const text = m ? src.replace(FENCE, "") : src;
-      const frags = text.match(/\{step\}/g)?.length ?? 0;
-      const html = media(Bun.markdown.html(text.replace(/[ \t]*\{step\}/g, MARKER)), slug);
+      const frags = text.match(STEP)?.length ?? 0;
+      const html = media(body(text), slug);
       return {
         html,
         widget,

@@ -9,6 +9,22 @@ Welcome everyone. Ask who has used git before, then open the viewer link on the 
 
 ---
 
+## Three places your work lives
+
+```scene
+box wd "Working dir" 15 30
+box stage "Staging area" 50 30 l2
+box repo "Repository" 85 30 l3
+chip f "README.md" 15 78 hidden
+arrow a1 wd stage "git add" hidden
+arrow a2 stage repo "git commit" hidden
+step: show f, pulse f
+step: show a1, move f 50 78, glow stage
+step: show a2, move f 85 78, unglow stage, glow repo
+```
+
+---
+
 ## A commit is a snapshot
 
 Each dot is a commit. It points back to its parent.
@@ -108,6 +124,20 @@ Every branch above the change must be rebased, in order.
 
 ---
 
+## Making a branch, for real
+
+```terminal
+$ git switch -c feature
+Switched to a new branch 'feature'
+$ git commit -am "Add login page"
+[feature 9c1e4b2] Add login page
+$ git log --oneline --graph
+* 9c1e4b2 (HEAD -> feature) Add login page
+* 41d07aa (main) Initial commit
+```
+
+---
+
 ## Your turn
 
 Try commands below. Use `commit`, `checkout -b name`, `checkout name`, `merge name`, `rebase name`.
@@ -120,6 +150,15 @@ sandbox: true
 - commit
 - checkout main
 - commit
+```
+
+---
+
+## Try it on your machine
+
+```timer
+minutes: 3
+label: Make a branch, commit on it, then merge it into main
 ```
 
 ---

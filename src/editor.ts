@@ -57,6 +57,17 @@ const button = (text: string, onclick: () => void) =>
 const picker = Object.assign(document.createElement("input"), { type: "file", accept: "image/*,video/mp4,video/webm", multiple: true });
 picker.onchange = () => upload([...(picker.files ?? [])]);
 
+function widgetPicker() {
+  const select = Object.assign(document.createElement("select"), { ariaLabel: "Insert a widget" });
+  select.append(new Option("Insert widget…", ""), ...Object.keys(widgets).map((name) => new Option(name, name)));
+  select.onchange = () => {
+    const w = widgets[select.value];
+    if (w) insert(`\n${w.snippet}`);
+    select.value = "";
+  };
+  return select;
+}
+
 const link = (text: string, href: string) => Object.assign(document.createElement("a"), { href, textContent: text, className: "btn" });
 const group = (...kids: Node[]) => {
   const g = Object.assign(document.createElement("div"), { className: "group" });
@@ -71,7 +82,8 @@ bar.append(
     button("Reveal step", () => insert(" {step}")),
     button("Notes", () => insert("\n???\nWhat to say on this slide.\n")),
     button("Image or video", () => picker.click()),
-    ...Object.entries(widgets).map(([name, w]) => button(name, () => insert(`\n${w.snippet}`))),
+    button("Columns", () => insert("\n|||\n")),
+    widgetPicker(),
   ),
   status,
   themeButton(),

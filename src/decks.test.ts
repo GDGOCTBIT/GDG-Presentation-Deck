@@ -12,7 +12,7 @@ test("steps, media and widgets", () => {
 });
 
 test("a bad widget block rejects the whole deck", () => {
-  expect(() => parseDeck("```poll\nq: no options\n```", "x")).toThrow("bad poll");
+  expect(() => parseDeck("```poll\nq: no options\n```", "x")).toThrow("poll needs");
 });
 
 test("slugs and asset names cannot escape their folder", () => {
@@ -25,4 +25,12 @@ test("speaker notes are split off the slide", () => {
   const [slide] = parseDeck("# Title\n\nShown\n\n???\nSay hello first", "x");
   expect(slide!.html).not.toContain("hello");
   expect(slide!.notes).toContain("Say hello first");
+});
+
+test("columns keep the heading on top and step kinds are kept", () => {
+  const [slide] = parseDeck("## Compare\n\nleft {step:left}\n|||\nright {step:zoom}", "x");
+  expect(slide!.html.indexOf("<h2>")).toBeLessThan(slide!.html.indexOf('class="cols"'));
+  expect(slide!.html).toContain('data-step="left"');
+  expect(slide!.html).toContain('data-step="zoom"');
+  expect(slide!.frags).toBe(2);
 });

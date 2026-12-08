@@ -2,6 +2,7 @@ import { createHmac, randomBytes, randomUUID, timingSafeEqual } from "node:crypt
 import { basename } from "node:path";
 import { parseDeck, type Slide } from "./src/deck";
 import { REACTIONS } from "./src/shared";
+import { widgets } from "./widgets";
 import { ASSET_EXT, assetFile, createDeck, deckFile, listDecks, validAsset, validSlug } from "./src/decks";
 
 const PASSWORD = process.env.PRESENTER_PASSWORD;
@@ -24,7 +25,9 @@ type Room = {
   slug: string;
   slides: Slide[];
   live: { slide: number; step: number };
-  votes: Map<number, Map<string, number>>;
+  /** When the room arrived on the live slide, for synced timers. */
+  enteredAt: number;
+  answers: Map<number, Map<string, unknown>>; // slide -> sid -> answer
   online: number;
 };
 const rooms = new Map<string, Room>();
@@ -35,21 +38,22 @@ async function getRoom(slug: string) {
   if (known) return known;
   const file = Bun.file(deckFile(slug));
   if (!(await file.exists())) return;
-  const room: Room = { slug, slides: parseDeck(await file.text(), slug), live: { slide: 0, step: 0 }, votes: new Map(), online: 0 };
+  const room: Room = { slug, slides: parseDeck(await file.text(), slug), live: { slide: 0, step: 0 }, enteredAt: Date.now(), answers: new Map(), online: 0 };
   rooms.set(slug, room);
   return room;
 }
 
+const widgetOf = (slide: Slide | undefined) => (slide?.widget ? widgets[slide.widget.type] : undefined);
+
 function snapshot(room: Room) {
-  const counts: Record<number, number[]> = {};
+  const results: Record<number, unknown> = {};
   room.slides.forEach((s, i) => {
-    if (s.widget?.type !== "poll") return;
-    const c = (s.widget.cfg as { options: string[] }).options.map(() => 0);
-    // shortcut: votes are keyed by slide index, so reordering slides misaligns old votes; key by id if that matters
-    room.votes.get(i)?.forEach((opt) => opt < c.length && c[opt]!++);
-    counts[i] = c;
+    const w = widgetOf(s);
+    // shortcut: answers are keyed by slide index, so reordering slides misaligns old answers; key by id if that matters
+    const given = [...(room.answers.get(i)?.values() ?? [])].filter((v) => w?.accept?.(s.widget!.cfg, v));
+    if (w?.tally) results[i] = w.tally(s.widget!.cfg, given);
   });
-  return JSON.stringify({ t: "state", ...room.live, counts, online: room.online });
+  return JSON.stringify({ t: "state", ...room.live, results, online: room.online, elapsed: Date.now() - room.enteredAt });
 }
 
 const cookie = (req: Request, name: string) =>
@@ -60,7 +64,15 @@ const isPresenter = (req: Request) => {
 };
 const forbidden = () => new Response("presenter only", { status: 403 });
 
-type Data = { slug: string; presenter: boolean; sid: string; lastReact: number };
+type Data = { slug: string; presenter: boolean; sid: string; lastAct: number };
+
+/** Viewer actions that broadcast to the room are capped at about 4 a second per connection. */
+function tooFast(d: Data) {
+  const now = Date.now();
+  if (now - d.lastAct < 250) return true;
+  d.lastAct = now;
+  return false;
+}
 
 const server = Bun.serve<Data>({
   port: Number(process.env.PORT ?? 3000),
@@ -98,7 +110,7 @@ const server = Bun.serve<Data>({
     if (pathname === "/ws") {
       const room = await getRoom(url.searchParams.get("deck") ?? "");
       if (!room) return new Response("no such deck", { status: 404 });
-      return srv.upgrade(req, { data: { slug: room.slug, presenter, sid, lastReact: 0 }, headers }) ? undefined : new Response("expected websocket", { status: 400 });
+      return srv.upgrade(req, { data: { slug: room.slug, presenter, sid, lastAct: 0 }, headers }) ? undefined : new Response("expected websocket", { status: 400 });
     }
 
     const m = /^\/d\/([^/]+)(?:\/(.*))?$/.exec(pathname);
@@ -160,7 +172,7 @@ const server = Bun.serve<Data>({
     },
     message(ws, raw) {
       const room = rooms.get(ws.data.slug)!;
-      let m: { t?: string; slide?: unknown; step?: unknown; option?: unknown };
+      let m: { t?: string; slide?: unknown; step?: unknown };
       try {
         m = JSON.parse(String(raw));
       } catch {
@@ -168,24 +180,33 @@ const server = Bun.serve<Data>({
       }
       if (m.t === "react") {
         const { emoji } = m as { emoji?: unknown };
-        const now = Date.now();
-        if (typeof emoji !== "string" || !REACTIONS.includes(emoji) || now - ws.data.lastReact < 250) return;
-        ws.data.lastReact = now;
+        if (typeof emoji !== "string" || !REACTIONS.includes(emoji) || tooFast(ws.data)) return;
         server.publish(`deck:${room.slug}`, JSON.stringify({ t: "react", emoji }));
         return;
       }
-      const { slide, step, option } = m;
+      if (m.t === "pointer" && ws.data.presenter) {
+        const { x, y } = m as { x?: unknown; y?: unknown };
+        const ok = (v: unknown) => typeof v === "number" && v >= 0 && v <= 1;
+        // relay to everyone but the presenter; null hides the dot
+        ws.publish(`deck:${room.slug}`, JSON.stringify(ok(x) && ok(y) ? { t: "pointer", x, y } : { t: "pointer", x: null, y: null }));
+        return;
+      }
+      if (m.t === "confetti" && ws.data.presenter) {
+        server.publish(`deck:${room.slug}`, JSON.stringify({ t: "confetti" }));
+        return;
+      }
+      const { slide, step, value } = m as typeof m & { value?: unknown };
       if (!Number.isInteger(slide) || !room.slides[slide as number]) return;
       const s = room.slides[slide as number]!;
 
       if (m.t === "nav" && ws.data.presenter) {
         if (!Number.isInteger(step) || (step as number) < 0 || (step as number) > s.steps) return;
+        if (slide !== room.live.slide) room.enteredAt = Date.now();
         room.live = { slide: slide as number, step: step as number };
-      } else if (m.t === "vote" && s.widget?.type === "poll") {
-        if (!Number.isInteger(option) || !(s.widget.cfg as { options: string[] }).options[option as number]) return;
-        const bySid = room.votes.get(slide as number) ?? new Map();
-        bySid.set(ws.data.sid, option as number);
-        room.votes.set(slide as number, bySid);
+      } else if (m.t === "answer" && widgetOf(s)?.accept?.(s.widget!.cfg, value) && !tooFast(ws.data)) {
+        const bySid = room.answers.get(slide as number) ?? new Map();
+        bySid.set(ws.data.sid, value);
+        room.answers.set(slide as number, bySid);
       } else return;
 
       server.publish(`deck:${room.slug}`, snapshot(room));
