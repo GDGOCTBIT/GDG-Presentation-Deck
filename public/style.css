@@ -44,7 +44,7 @@
   box-sizing: border-box;
 }
 html.player {
-  font-size: clamp(17px, 1.45vw, 28px);
+  font-size: clamp(17px, 1.7vw, 34px);
 }
 body {
   margin: 0;
@@ -186,6 +186,7 @@ main#app,
   font-weight: 700;
 }
 .slide :not(pre) > code {
+  white-space: nowrap;
   font-size: 0.85em;
   padding: 0.1em 0.4em;
   border-radius: 8px;
@@ -236,6 +237,23 @@ main#app,
 .slide th {
   font-weight: 500;
   background: var(--raise);
+}
+.slide:has(> p:only-of-type > img:only-child):not(:has(> ul, > ol, > table, > .cols, > pre)) {
+  text-align: center;
+}
+.slide:has(> p:only-of-type > img:only-child):not(:has(> ul, > ol, > table, > .cols, > pre)) > p {
+  max-width: none;
+}
+.slide:has(> p:only-of-type > img:only-child):not(:has(> ul, > ol, > table, > .cols, > pre)) img {
+  max-height: 64vh;
+  margin: 1rem auto 0;
+}
+.cols img {
+  max-height: 60vh;
+}
+.slide img[src$="logo.png"] {
+  border: 0;
+  border-radius: 0;
 }
 .widget:not(:empty) {
   margin-top: 1.4rem;

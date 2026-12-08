@@ -65,7 +65,8 @@ Write `![alt text](file.png)` with a bare file name and it loads from this deck'
 - Allowed types: `.png`, `.jpg`, `.jpeg`, `.gif`, `.webp`, `.mp4`, `.webm`. SVG, EMF, WMF and TIFF are not allowed: convert them to PNG.
 - File names must start with a letter, digit or underscore and contain only letters, digits, `_`, `.` and `-`. Use lowercase (`merge-diagram.png`).
 - A `.mp4` or `.webm` written in image syntax plays as a muted, looping video.
-- Images are scaled to fit within about half the screen height. For a big picture, give it its own slide with a short heading.
+- Images are scaled to fit within about half the screen height. A slide with just a heading and one image shows it large and centred.
+- An image whose name ends in `logo.png` is shown without the rounded frame, for transparent logos.
 
 ## Widgets
 

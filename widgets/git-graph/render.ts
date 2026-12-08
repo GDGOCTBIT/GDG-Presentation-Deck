@@ -29,8 +29,8 @@ export function renderGraph(host: HTMLElement, state: State) {
   const tags = layer(svg, "tags");
   const { pos, ghosts, lanes, columns } = layout(state);
 
-  const w = Math.max(columns * 70 + PAD, 720);
-  const h = Math.max(lanes * 70 + PAD + 30, 300);
+  const w = Math.max(columns * 70 + PAD, 420);
+  const h = Math.max(lanes * 70 + PAD + 30, 200);
   svg.setAttribute("viewBox", `${-PAD} ${-PAD - 30} ${w} ${h}`);
   svg.setAttribute("preserveAspectRatio", "xMinYMin meet");
 
