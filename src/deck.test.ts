@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { parseDeck } from "./deck";
-import { validAsset, validSlug } from "./decks";
+import { validAsset, validSlug } from "./shared";
 
 test("steps, media and widgets", () => {
   const slides = parseDeck("# A\n\n- one {step}\n- two {step}\n\n![](meme.gif)\n\n![](clip.mp4)\n---\n```poll\nq: Q?\noptions: a | b\nanswer: 0\n```", "demo");

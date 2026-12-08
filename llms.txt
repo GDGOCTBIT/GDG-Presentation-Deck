@@ -1,19 +1,20 @@
 # Intero-PPT deck format
 
-> Intero-PPT plays live, interactive slide decks written in Markdown. A deck is one folder: `decks/<slug>/deck.md` plus `decks/<slug>/assets/` for images and videos. This file is everything an agent needs to write a new deck or convert a PowerPoint (.pptx) deck into this format, with step-by-step reveals, animated diagrams, polls and speaker notes. Validate every deck with `bun run check <slug>` before handing it over.
+> Intero-PPT plays live, interactive slide decks written in Markdown. A deck is one folder in the GitHub repository GDGOCTBIT/GDG-Presentation-Deck: `decks/<slug>/deck.md` plus `decks/<slug>/assets/` for images and videos. This file is everything an agent needs to write a new deck or convert a PowerPoint (.pptx) deck into this format, with step-by-step reveals, animated diagrams, polls and speaker notes. Validate every deck with `bun run check <slug>` before handing it over.
 
 ## Workflow
 
 1. Pick a slug: lowercase letters, digits and dashes, at most 61 characters (`intro-to-git`). It becomes the URL `/d/<slug>`.
-2. Create `decks/<slug>/deck.md`, and put media in `decks/<slug>/assets/`.
+2. In a clone of the repository, create `decks/<slug>/deck.md`, and put media in `decks/<slug>/assets/`.
 3. Run `bun run check <slug>`. It parses the deck exactly as the server does, lists every slide with its grid position, widget and step count, and fails on bad widget blocks or missing media. Fix everything it reports.
-4. A running server caches a deck once it has been opened. After editing files on disk, restart the server (`bun run dev` restarts on its own when code changes, but not when decks change), or save through the editor at `/d/<slug>/edit`.
+4. Commit and push to `main`. The site reads decks from GitHub: a new deck appears in the library at once, and a deck that is already open picks up the new commit within about a minute (unless someone has an unpublished draft of it in the editor).
 
-Writing through HTTP instead of the file system (presenter cookie required):
+Writing through the site's HTTP API instead of git (presenter cookie required):
 - `POST /login` with body `{"password": "..."}` sets the `auth` cookie.
-- `POST /api/decks` with body `{"title": "My deck"}` creates a deck from a template and returns `{"slug": "..."}`.
-- `PUT /d/<slug>/raw` with the Markdown as the body saves it. It returns 400 and the reason if the deck is invalid, and keeps the old version.
-- `POST /d/<slug>/upload?name=<file>` with the raw file as the body uploads media (25 MB max) and returns `{"name": "<stored name>"}`. The stored name is lowercased and unsafe characters become `-`, so use the returned name.
+- `POST /api/decks` with body `{"title": "My deck"}` creates a deck from a template (a commit) and returns `{"slug": "..."}`.
+- `PUT /d/<slug>/raw` with the Markdown as the body saves a draft that everyone watching sees. It returns 400 and the reason if the deck is invalid, and keeps the old draft.
+- `POST /d/<slug>/publish` commits the draft to GitHub. A 409 means the file changed on GitHub since; calling it again replaces that version.
+- `POST /d/<slug>/upload?name=<file>` with the raw file as the body commits media (25 MB max) and returns `{"name": "<stored name>"}`. The stored name is lowercased and unsafe characters become `-`, so use the returned name.
 
 ## Deck structure
 

@@ -29,12 +29,35 @@ async function upload(files: Iterable<File>) {
   if (!drawer.hidden) loadMedia();
 }
 
+// Saving keeps a draft on the server (everyone watching sees it); Publish commits it to GitHub.
+const publish = Object.assign(document.createElement("button"), { type: "button", className: "primary", textContent: "Publish", disabled: true });
+
+function showSaved(unpublished: boolean) {
+  status.classList.remove("err");
+  status.textContent = unpublished ? "Draft saved, not published" : "Published";
+  publish.disabled = !unpublished;
+}
+
+publish.onclick = async () => {
+  publish.disabled = true;
+  status.textContent = "Publishing to GitHub…";
+  const res = await fetch(`/d/${slug}/publish`, { method: "POST" });
+  if (res.ok) return showSaved(false);
+  status.classList.add("err");
+  status.textContent = await res.text();
+  publish.disabled = false;
+};
+
 let timer: ReturnType<typeof setTimeout>;
 async function save() {
   const res = await fetch(`/d/${slug}/raw`, { method: "PUT", body: area.value });
-  status.classList.toggle("err", !res.ok);
-  status.textContent = res.ok ? "Saved" : await res.text();
-  if (res.ok) frame.contentWindow?.location.reload();
+  if (!res.ok) {
+    status.classList.add("err");
+    status.textContent = await res.text();
+    return;
+  }
+  showSaved((await res.json()).unpublished);
+  frame.contentWindow?.location.reload();
 }
 area.addEventListener("input", () => {
   status.classList.remove("err");
@@ -92,6 +115,7 @@ bar.append(
     widgetPicker(),
   ),
   status,
+  publish,
   button("Canvas", () => frame.contentWindow?.postMessage({ canvas: true }, location.origin)),
   themeButton(),
 );
@@ -177,3 +201,5 @@ addEventListener("message", (e: MessageEvent) => {
     at += piece.length + (area.value.slice(at + piece.length).match(/^\n?---?/)?.[0].length ?? 0);
   }
 });
+
+showSaved((await (await fetch(`/d/${slug}/meta`)).json()).unpublished);

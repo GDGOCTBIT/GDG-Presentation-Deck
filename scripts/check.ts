@@ -1,16 +1,17 @@
 // Validate a deck the way the server will, and report what it contains.
 // Usage: bun run check <slug>   (reads decks/<slug>/deck.md)
+import { readdir } from "node:fs/promises";
 import { parseDeck } from "../src/deck";
-import { ASSET_EXT, deckFile, listAssets, validAsset, validSlug } from "../src/decks";
+import { ASSET_EXT, deckPath, validAsset, validSlug } from "../src/shared";
 
 const slug = process.argv[2] ?? "";
 if (!validSlug(slug)) {
   console.error(`Usage: bun run check <slug>\nSlugs are lowercase letters, digits and dashes, e.g. "intro-to-git".`);
   process.exit(1);
 }
-const file = Bun.file(deckFile(slug));
+const file = Bun.file(deckPath(slug));
 if (!(await file.exists())) {
-  console.error(`No deck at ${deckFile(slug)}`);
+  console.error(`No deck at ${deckPath(slug)}`);
   process.exit(1);
 }
 
@@ -22,7 +23,7 @@ try {
   process.exit(1);
 }
 
-const assets = new Set((await listAssets(slug)).map((a) => a.name));
+const assets = new Set(await readdir(`decks/${slug}/assets`).catch(() => [] as string[]));
 const problems: string[] = [];
 for (const [i, s] of slides.entries()) {
   const title = /<h[1-3][^>]*>(.*?)<\/h[1-3]>/.exec(s.html)?.[1]?.replace(/<[^>]+>/g, "") ?? "(no heading)";

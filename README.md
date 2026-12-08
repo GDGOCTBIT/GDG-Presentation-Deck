@@ -1,13 +1,15 @@
 # Intero-PPT
 
-An engine for interactive, live-synced slide decks, plus the decks themselves. Prototype: password login, in-memory room state.
+An engine for interactive, live-synced slide decks, plus the decks themselves. It runs on Cloudflare Workers: one Durable Object per deck holds the live room, and decks are read from and published to this GitHub repository.
 
 ```sh
 bun install
-cp .env.example .env   # set PRESENTER_PASSWORD
-bun run dev            # http://localhost:3000
-bun test
+cp .dev.vars.example .dev.vars   # fill in the three secrets
+bun run build && bun run dev     # http://localhost:8787
+bun test && bun run typecheck
 ```
+
+Local development reads and publishes decks on GitHub too, using the token in `.dev.vars`. To avoid committing to `main` while testing, add `GITHUB_BRANCH=<a test branch>` to `.dev.vars`.
 
 Open **`decks/feature-tour`** in the editor: every feature below is shown there, with its source.
 
@@ -17,7 +19,7 @@ Agents: read [`llms.txt`](llms.txt) for the full deck format and how to convert 
 
 - `/` is the presenter library: log in, see every deck, create one, copy its viewer link.
 - `/d/<slug>` is the deck. Viewers follow live (arrow keys leave the feed, **Back to live** rejoins). Only a logged-in presenter drives the room.
-- `/d/<slug>/edit` is the editor: Markdown on the left, live preview on the right that follows your cursor, autosave. **Canvas** shows the whole deck in the preview; click a slide to jump the cursor to it. **Media** opens the deck's library: upload, click or drag to insert, delete. Dropping or pasting a file onto the text uploads it too.
+- `/d/<slug>/edit` is the editor: Markdown on the left, live preview on the right that follows your cursor. Changes save as a draft within a second, and everyone watching sees them; **Publish** commits the draft to GitHub. **Canvas** shows the whole deck in the preview; click a slide to jump the cursor to it. **Media** opens the deck's library: upload, click or drag to insert, delete. Dropping or pasting a file onto the text uploads it too.
 - Press `O` anywhere for the canvas: every slide as a live thumbnail on a board. Drag to pan, scroll or pinch to zoom, click to open.
 - Everyone: reactions float up on every screen. Keys: `Space` next in order, `← →` between columns, `↑ ↓` within a column, `O` canvas, `F` fullscreen, `T` theme, `?` shortcuts.
 - Presenter: `N` speaker notes, `L` laser pointer (mirrored to everyone), `C` confetti for everyone, `Q` join QR code.
@@ -53,3 +55,27 @@ A deck is a folder: `decks/<slug>/deck.md` and `decks/<slug>/assets/`. Slides fo
 Write `widgets/<name>.ts` implementing `Widget` (`widgets/types.ts`) and register it in `widgets/index.ts`; the editor's insert menu picks it up. Add `accept` and `tally` to collect answers from the audience; the server stores one answer per viewer and broadcasts the tally.
 
 Edit decks before the workshop: every save reloads connected viewers.
+
+## How it is built
+
+- `worker/index.ts` handles requests: login (an HMAC-signed cookie), pages, the deck library and media, and forwards each deck's traffic to its room.
+- `worker/room.ts` is a Durable Object per deck: WebSockets (with hibernation), live position, answers and the editing draft, all in Durable Object storage, so restarts and redeploys keep the room.
+- `worker/github.ts` reads and commits files with the GitHub Contents API. A commit made on GitHub directly is picked up within a minute, unless the deck has an unpublished draft. Publishing over a newer GitHub version asks you to publish a second time.
+- Media is committed to `decks/<slug>/assets/` and served by the Worker through Cloudflare's cache.
+- `src/` and `widgets/` are shared by the browser and the Worker; `bun run build` bundles the browser code into `public/`.
+
+## Deploying to Cloudflare
+
+1. Create a fine-grained GitHub token: *Settings → Developer settings → Fine-grained tokens*. Resource owner `GDGOCTBIT`, only the repository `GDG-Presentation-Deck`, permission **Contents: Read and write**. If the organisation requires approval for fine-grained tokens, an owner must approve it.
+2. Log in and set the secrets:
+   ```sh
+   bunx wrangler login
+   bunx wrangler secret put PRESENTER_PASSWORD
+   bunx wrangler secret put SESSION_SECRET   # e.g. the output of: openssl rand -hex 32
+   bunx wrangler secret put GITHUB_TOKEN
+   ```
+3. `bun run deploy`. Wrangler prints the `*.workers.dev` address; add a custom domain in the Cloudflare dashboard if you want one.
+
+To deploy on every push instead, connect the repository in the dashboard (*Workers & Pages → your Worker → Settings → Builds*): build command `bun run build`, deploy command `bunx wrangler deploy`, and exclude `decks/*` from the build watch paths so publishing a deck does not redeploy the site.
+
+Durable Objects with SQLite storage are available on the Workers Free plan; 60 to 200 viewers in one room is well within a single Durable Object.

@@ -1,4 +1,7 @@
-import { widgets } from "../widgets";
+import { marked } from "marked";
+import { widgets } from "#widgets";
+
+const html = (text: string) => marked.parse(text, { async: false, gfm: true });
 
 export type Slide = {
   html: string;
@@ -16,7 +19,7 @@ export type Slide = {
 const FENCE = new RegExp("```(" + Object.keys(widgets).join("|") + ")\\n([\\s\\S]*?)```");
 const STEP = /[ \t]*\{step(?::(up|left|zoom|mark|strike))?\}/g;
 
-const md = (text: string) => Bun.markdown.html(text.replace(STEP, (_, kind = "up") => `<i data-step="${kind}"></i>`));
+const md = (text: string) => html(text.replace(STEP, (_, kind = "up") => `<i data-step="${kind}"></i>`));
 
 /** `|||` lines split a slide into columns; a leading heading stays above them. */
 function body(text: string) {
@@ -47,7 +50,7 @@ function parseSlide(slide: string, slug: string, col: number, row: number): Slid
     widget,
     frags,
     steps: frags + (widget ? widgets[widget.type]!.steps(widget.cfg) : 0),
-    notes: notes?.trim() ? Bun.markdown.html(notes) : undefined,
+    notes: notes?.trim() ? html(notes) : undefined,
     col,
     row,
   };
