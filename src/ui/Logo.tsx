@@ -8,16 +8,16 @@ const BRAND = { blue: "#4285F4", red: "#EA4335", green: "#34A853", yellow: "#F9A
 /** One bracket of the mark: a short arm tucked under a long one, both outlined in ink. */
 const Bracket = ({ short, long, transform }: { short: string; long: string; transform: string }) => (
   <g transform={transform} strokeLinecap="round">
-    <line x1="22" y1="33" x2="47" y2="14" stroke="var(--logo-ink)" strokeWidth="20" />
+    <line x1="22" y1="33" x2="47" y2="14" stroke="#1E1E1E" strokeWidth="20" />
     <line x1="22" y1="33" x2="47" y2="14" stroke={short} strokeWidth="16.5" />
-    <line x1="17" y1="36" x2="46" y2="58" stroke="var(--logo-ink)" strokeWidth="20" />
+    <line x1="17" y1="36" x2="46" y2="58" stroke="#1E1E1E" strokeWidth="20" />
     <line x1="17" y1="36" x2="46" y2="58" stroke={long} strokeWidth="16.5" />
   </g>
 );
 
-/** The GDG bracket mark, drawn as vectors so it stays sharp and follows the theme's ink colour. */
+/** The GDG bracket mark, drawn as vectors so it stays sharp at any size. */
 export const Mark = ({ size = 32 }: { size?: number }) => (
-  <Box component="svg" viewBox="5 2 110 68" role="img" aria-label="Google Developer Group" sx={{ height: size, width: "auto", display: "block", "--logo-ink": (t) => t.palette.text.primary }}>
+  <Box component="svg" viewBox="5 2 110 68" role="img" aria-label="Google Developer Group" sx={{ height: size, width: "auto", display: "block" }}>
     <Bracket short={BRAND.red} long={BRAND.blue} transform="" />
     <Bracket short={BRAND.yellow} long={BRAND.green} transform="rotate(180 60 36)" />
   </Box>

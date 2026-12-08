@@ -21,7 +21,7 @@ Agents: read [`llms.txt`](llms.txt) for the full deck format and how to convert 
 - `/d/<slug>` is the deck. Viewers follow live (arrow keys leave the feed, **Back to live** rejoins). Only a logged-in presenter drives the room.
 - `/d/<slug>/edit` is the editor: Markdown on the left, live preview on the right that follows your cursor. Changes save as a draft within a second, and everyone watching sees them; **Publish** commits the draft to GitHub. **Canvas** shows the whole deck in the preview; click a slide to jump the cursor to it. **Media** opens the deck's library: upload, click or drag to insert, delete. Dropping or pasting a file onto the text uploads it too.
 - Press `O` anywhere for the canvas: every slide as a live thumbnail on a board. Drag to pan, scroll or pinch to zoom, click to open.
-- Everyone: reactions float up on every screen. Keys: `Space` next in order, `← →` between columns, `↑ ↓` within a column, `O` canvas, `F` fullscreen, `T` theme, `?` shortcuts.
+- Everyone: reactions float up on every screen. Keys: `Space` next in order, `← →` between columns, `↑ ↓` within a column, `O` canvas, `F` fullscreen, `?` shortcuts.
 - Presenter: `N` speaker notes, `L` laser pointer (mirrored to everyone), `C` confetti for everyone, `Q` join QR code.
 
 The QR code shows the address the presenter's browser uses, so present from the public or LAN address, not `localhost`.

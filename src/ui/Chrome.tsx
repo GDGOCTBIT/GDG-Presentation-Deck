@@ -21,7 +21,6 @@ import SpeakerNotesRounded from "@mui/icons-material/SpeakerNotesRounded";
 import { useState, type FormEvent, type ReactElement, type ReactNode } from "react";
 import { REACTIONS } from "../shared";
 import { Lockup } from "./Logo";
-import { ThemeToggle } from "./mui";
 
 export type Overlay = "qr" | "help" | null;
 
@@ -74,7 +73,7 @@ const Counter = ({ slide, total }: { slide: number; total: number }) => (
 
 const KEYS: [string, string][] = [
   ["Space", "Next, in order"], ["← →", "Previous or next column"], ["↑ ↓", "Up or down a column"], ["O", "All slides on a canvas"],
-  ["F", "Fullscreen"], ["T", "Light or dark theme"], ["?", "This list"], ["Esc", "Close"],
+  ["F", "Fullscreen"], ["?", "This list"], ["Esc", "Close"],
 ];
 const PRESENTER_KEYS: [string, string][] = [["N", "Speaker notes"], ["L", "Laser pointer"], ["C", "Confetti for everyone"], ["Q", "Join QR code"]];
 
@@ -159,7 +158,6 @@ export function Chrome({ s, a }: { s: ChromeState; a: ChromeActions }) {
               </Stack>
             </Tooltip>
             <Tool title="All slides (O)" onClick={a.canvas}><GridViewRounded /></Tool>
-            <ThemeToggle />
             <Tool title={fullscreen ? "Exit fullscreen (F)" : "Fullscreen (F)"} onClick={a.fullscreen}>{fullscreen ? <FullscreenExitRounded /> : <FullscreenRounded />}</Tool>
             <Tool title="Keyboard shortcuts (?)" onClick={() => a.toggle("help")}><KeyboardRounded /></Tool>
           </Pill>

@@ -1,7 +1,6 @@
 import qrcode from "qrcode-generator";
 import { openCanvas } from "./canvas";
 import type { Slide } from "./deck";
-import { toggleTheme } from "./theme";
 import { Chrome, type Overlay } from "./ui/Chrome";
 import { mount } from "./ui/mui";
 import { widgets } from "../widgets";
@@ -290,7 +289,6 @@ document.addEventListener("keydown", (e) => {
   else if (k === "o") toggleCanvas();
   else if (k === "?") toggle("help");
   else if (k === "f") toggleFullscreen();
-  else if (k === "t") toggleTheme();
   else if (k === "n" && presenter) { showNotes = !showNotes; render(); }
   else if (k === "l" && drives) toggleLaser();
   else if (k === "c" && drives) send({ t: "confetti" });

@@ -1,10 +1,9 @@
 /*
- * GDG On Campus look: Google's four colours, their pastels as slide grounds, ink outlines, pills, Google Sans.
+ * GDG On Campus look (light only): Google's four colours, their pastels as slide grounds, ink outlines, pills, Google Sans.
  * The app chrome is MUI (src/ui/mui.tsx holds the same tokens); this file styles slides, widgets and the canvas.
  * Marigold (--now) still means "where you are": HEAD, glow, highlight, progress.
  */
-:root,
-[data-theme="light"] {
+:root {
   color-scheme: light;
   --bg: #ffffff;
   --surface: #ffffff;
@@ -17,19 +16,6 @@
   --blue: #4285f4; --red: #ea4335; --green: #34a853; --yellow: #f9ab00;
   --blue-ground: #c3ecf6; --green-ground: #ccf6c5; --yellow-ground: #ffe7a5; --red-ground: #f8d8d8;
   --l0: var(--blue); --l1: var(--red); --l2: var(--green); --l3: #a142f4; --l4: #ff63b8; --l5: #24c1e0;
-}
-[data-theme="dark"] {
-  color-scheme: dark;
-  --bg: #131314;
-  --surface: #1e1f20;
-  --raise: #2d2e30;
-  --ink: #e3e3e3;
-  --muted: #a8abaf;
-  --line: #3c4043;
-  --blue-ground: color-mix(in srgb, var(--blue) 18%, var(--bg));
-  --green-ground: color-mix(in srgb, var(--green) 16%, var(--bg));
-  --yellow-ground: color-mix(in srgb, var(--yellow) 14%, var(--bg));
-  --red-ground: color-mix(in srgb, var(--red) 16%, var(--bg));
 }
 [data-tint="0"] { --tint: var(--blue); --ground: var(--blue-ground); }
 [data-tint="1"] { --tint: var(--green); --ground: var(--green-ground); }
@@ -172,7 +158,6 @@ form.sandbox input { width: min(28em, 100%); padding: .6em 1.1em; border: 2px so
 .walk.focusing .row:not(.on) { opacity: .28; }
 .walk .row.on { background: color-mix(in srgb, var(--now) 22%, transparent); box-shadow: inset 6px 0 var(--now); }
 .tc { color: var(--muted); font-style: italic; } .ts { color: #188038; } .tk { color: #1a73e8; font-weight: 600; } .tn { color: #d93025; }
-[data-theme="dark"] .ts { color: #81c995; } [data-theme="dark"] .tk { color: #8ab4f8; } [data-theme="dark"] .tn { color: #f28b82; }
 
 /* ---------- Terminal ---------- */
 .term { border-radius: 20px; overflow: hidden; border: 2px solid var(--ink); background: #1e1e1e; color: #e3e3e3; max-width: 62rem; }

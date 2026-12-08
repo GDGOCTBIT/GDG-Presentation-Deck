@@ -10,7 +10,7 @@ import LoginRounded from "@mui/icons-material/LoginRounded";
 import PlayArrowRounded from "@mui/icons-material/PlayArrowRounded";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { Lockup } from "./ui/Logo";
-import { mount, ThemeToggle } from "./ui/mui";
+import { mount } from "./ui/mui";
 
 type Deck = { slug: string; title: string; unpublished: boolean };
 
@@ -27,12 +27,12 @@ function Login() {
     else setWrong(true);
   }
   return (
-    <Card variant="outlined" sx={{ p: { xs: 3, sm: 5 }, maxWidth: 480 }}>
+    <Card variant="outlined" sx={{ p: { xs: 3, sm: 5 } }}>
       <Typography variant="h4" component="h1" gutterBottom>Presenter login</Typography>
       <Typography color="text.secondary" sx={{ mb: 3 }}>Log in to present, edit or create decks.</Typography>
-      <Stack component="form" onSubmit={submit} spacing={2}>
+      <Stack component="form" onSubmit={submit} spacing={2} sx={{ maxWidth: 480 }}>
         <TextField
-          type="password" label="Presenter password" autoComplete="current-password" autoFocus required
+          type="password" label="Presenter password" autoComplete="current-password" autoFocus slotProps={{ htmlInput: { required: true } }}
           value={password} onChange={(e) => { setPassword(e.target.value); setWrong(false); }}
           error={wrong} helperText={wrong ? "That password is not right." : " "}
         />
@@ -149,11 +149,10 @@ function Library({ decks }: { decks: Deck[] }) {
 }
 
 const Page = ({ children }: { children: ReactNode }) => (
-  <Container maxWidth="md" sx={{ py: { xs: 3, sm: 5 } }}>
-    <Stack direction="row" component="header" sx={{ justifyContent: "space-between", alignItems: "center", mb: { xs: 4, sm: 7 } }}>
+  <Container maxWidth={false} sx={{ py: { xs: 3, sm: 5 }, px: { xs: 2, sm: 4, md: 6 } }}>
+    <Box component="header" sx={{ mb: { xs: 4, sm: 7 } }}>
       <Lockup />
-      <ThemeToggle />
-    </Stack>
+    </Box>
     <main>{children}</main>
   </Container>
 );

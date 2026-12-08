@@ -18,7 +18,7 @@ import WidgetsRounded from "@mui/icons-material/WidgetsRounded";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { widgets } from "../widgets";
 import { Mark } from "./ui/Logo";
-import { mount, ThemeToggle } from "./ui/mui";
+import { mount } from "./ui/mui";
 
 type Asset = { name: string; size: number };
 type Status = "editing" | "invalid" | "draft" | "publishing" | "published";
@@ -220,7 +220,6 @@ function Editor() {
           <Tooltip title="Present">
             <IconButton href={`/d/${slug}`} aria-label="Present"><SlideshowRounded /></IconButton>
           </Tooltip>
-          <ThemeToggle />
         </Toolbar>
       </AppBar>
       {error && <Alert severity="error" onClose={() => setError("")} sx={{ borderRadius: 0, whiteSpace: "pre-wrap" }}>{error}</Alert>}
