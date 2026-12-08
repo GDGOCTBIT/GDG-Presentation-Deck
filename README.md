@@ -108,16 +108,32 @@ New widgets go in `widgets/<name>.ts` (the `Widget` type in `widgets/types.ts`) 
 
 ## How it works
 
-```
-browser ──HTTP/WebSocket──▶ Worker (worker/index.ts) ──▶ Room Durable Object per deck (worker/room.ts)
-                                    │                             │
-                                    └──── GitHub Contents API ◀───┘ (worker/github.ts)
+```mermaid
+flowchart LR
+  P["Presenter<br/>library · editor · player"]
+  V["Viewers<br/>phones and laptops"]
+
+  subgraph CF["Cloudflare"]
+    W["Worker<br/>worker/index.ts<br/>login, pages, media"]
+    R[("Room Durable Object<br/>one per deck<br/>live slide, answers, draft")]
+    C[("Edge cache<br/>media and code")]
+  end
+
+  GH[("GitHub repository<br/>decks/slug/deck.md<br/>decks/slug/assets")]
+
+  P -- "HTTPS + WebSocket" --> W
+  V -- "HTTPS + WebSocket" --> W
+  W -- "forwards deck traffic" --> R
+  W <--> C
+  R -- "load, publish" --> GH
+  W -- "list, upload, delete" --> GH
+  R -. "slide, step, results,<br/>reactions, laser" .-> V
 ```
 
-- **Worker:** login with an HMAC-signed cookie, pages, the library and media, served through Cloudflare's cache.
-- **Room:** WebSockets with hibernation, the live position, answers and the editing draft, kept in Durable Object storage across restarts and deploys.
-- **GitHub:** decks and media are read and committed with a fine-grained token. Commits made outside the app show up within a minute.
-- **Browser:** React and MUI for the controls, plain DOM and SVG for slides and widgets. Shared code is split into hashed chunks cached for a year.
+- **Worker** checks the HMAC-signed presenter cookie, serves pages, the library and media through Cloudflare's cache, and hands each deck's traffic to its room.
+- **Room** keeps the viewers' WebSockets (hibernating while idle), the live position, answers and the editing draft in Durable Object storage, so restarts and deploys keep the room.
+- **GitHub** stores decks and media. **Publish** commits the draft; commits made outside the app show up within a minute.
+- **Browser** uses React and MUI for the controls and plain DOM and SVG for slides and widgets. Shared code ships as hashed chunks cached for a year.
 
 ## Deploying
 
