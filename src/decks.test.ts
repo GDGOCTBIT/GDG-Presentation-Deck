@@ -1,0 +1,22 @@
+import { expect, test } from "bun:test";
+import { parseDeck } from "./deck";
+import { validAsset, validSlug } from "./decks";
+
+test("steps, media and widgets", () => {
+  const slides = parseDeck("# A\n\n- one {step}\n- two {step}\n\n![](meme.gif)\n\n![](clip.mp4)\n---\n```poll\nq: Q?\noptions: a | b\nanswer: 0\n```", "demo");
+  expect(slides[0]!.frags).toBe(2);
+  expect(slides[0]!.html).toContain('src="/d/demo/assets/meme.gif"');
+  expect(slides[0]!.html).toContain("<video");
+  expect(slides[0]!.html.match(/data-step/g)?.length).toBe(2);
+  expect(slides[1]!.widget?.type).toBe("poll");
+});
+
+test("a bad widget block rejects the whole deck", () => {
+  expect(() => parseDeck("```poll\nq: no options\n```", "x")).toThrow("bad poll");
+});
+
+test("slugs and asset names cannot escape their folder", () => {
+  expect(validSlug("git-workshop")).toBe(true);
+  for (const bad of ["../x", "a/b", ".", "", "A"]) expect(validSlug(bad)).toBe(false);
+  for (const bad of ["../x", "a/b", "..", ".env"]) expect(validAsset(bad)).toBe(false);
+});

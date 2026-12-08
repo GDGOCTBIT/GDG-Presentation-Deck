@@ -1,4 +1,4 @@
-import { layout, type State } from "./gitmodel";
+import { layout, type State } from "./model";
 
 const NS = "http://www.w3.org/2000/svg";
 const PAD = 40;

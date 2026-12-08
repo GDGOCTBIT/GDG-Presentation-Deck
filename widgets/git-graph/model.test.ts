@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { layout, stateAt } from "./gitmodel";
+import { layout, stateAt } from "./model";
 
 test("merge makes a two-parent commit; fast-forward does not", () => {
   const diverged = stateAt(["commit", "checkout -b f", "commit", "checkout main", "commit", "merge f"], 6);

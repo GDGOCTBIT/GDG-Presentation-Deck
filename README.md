@@ -1,6 +1,6 @@
 # Intero-PPT
 
-Interactive, synced slide decks for the Git/GitHub workshop. Prototype: password login, in-memory state.
+A small engine for interactive, live-synced slide decks, plus the decks themselves. Prototype: password login, in-memory room state.
 
 ```sh
 bun install
@@ -9,6 +9,25 @@ bun run dev            # http://localhost:3000
 bun test
 ```
 
-- Decks are Markdown in `decks/`, slides split by `---`. Widgets are fenced blocks: `git-graph` (steps, optional `sandbox: true`) and `poll`.
-- Open the site and press **Presenter login** to drive the room. Viewers follow live; if they navigate away, **Back to live** rejoins.
-- Restart the server after editing a deck.
+## Using it
+
+- `/` is the presenter library: log in, see every deck, create one, copy its viewer link.
+- `/d/<slug>` is the deck. Viewers open this link and follow live (arrow keys leave the feed, **Back to live** rejoins). Only a logged-in presenter drives the room.
+- `/d/<slug>/edit` is the editor: Markdown on the left, live preview on the right, autosave. Drop or paste images, GIFs and mp4/webm onto the text to upload them.
+
+## A deck is a folder
+
+```
+decks/<slug>/deck.md      slides separated by ---
+decks/<slug>/assets/      uploaded media; reference by bare name: ![](meme.gif)
+```
+
+- `- text {step}` reveals that line on the next press (works on images too).
+- A `.mp4`/`.webm` in image syntax becomes a looping video.
+- Fenced widgets: `git-graph` (script of git commands, optional `sandbox: true`) and `poll`.
+
+## Adding a widget
+
+Write `widgets/<name>.ts` implementing `Widget` (`widgets/types.ts`), register it in `widgets/index.ts`. The editor gets an insert button for it automatically. Polls are the one widget the server knows about (it counts votes).
+
+Edit decks before the workshop: every save reloads connected viewers.
