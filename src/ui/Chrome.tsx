@@ -64,11 +64,22 @@ const Tool = ({ title, onClick, pressed, href, children }: { title: string; onCl
 );
 
 const Pill = ({ children }: { children: ReactNode }) => (
-  <Paper variant="outlined" sx={{ borderRadius: 999, px: 0.75, py: 0.25, display: "flex", alignItems: "center", gap: 0.25, flexWrap: "wrap" }}>{children}</Paper>
+  <Paper
+    variant="outlined"
+    sx={{
+      borderRadius: 999, px: 0.5, py: 0.25, display: "flex", alignItems: "center", gap: 0.25, flexWrap: "wrap",
+      // Solid ink, not MUI's translucent grey (which also fades the emoji).
+      "& .MuiIconButton-root": { p: 0.75 },
+      "& .MuiIconButton-root:not([aria-pressed=true])": { color: "text.primary" },
+      "& .MuiSvgIcon-root": { fontSize: "1.05rem" },
+    }}
+  >
+    {children}
+  </Paper>
 );
 
 const Counter = ({ slide, total }: { slide: number; total: number }) => (
-  <Typography variant="body2" sx={{ px: 1, fontVariantNumeric: "tabular-nums", color: "text.secondary" }}>{slide + 1} / {total}</Typography>
+  <Typography sx={{ px: 0.75, fontSize: "0.75rem", fontVariantNumeric: "tabular-nums" }}>{slide + 1} / {total}</Typography>
 );
 
 const KEYS: [string, string][] = [
@@ -136,7 +147,7 @@ export function Chrome({ s, a }: { s: ChromeState; a: ChromeActions }) {
       <Box id="hud" component="footer" sx={{ position: "fixed", inset: "auto 0 0 0", display: "flex", justifyContent: "space-between", alignItems: "flex-end", gap: 1, flexWrap: "wrap", p: 1.5 }}>
         <Pill>
           {REACTIONS.map((emoji) => (
-            <IconButton key={emoji} aria-label={`React ${emoji}`} onClick={() => a.react(emoji)} sx={{ fontSize: "1.25rem", width: "1.9em", height: "1.9em", "&:active": { transform: "scale(1.3)" } }}>
+            <IconButton key={emoji} aria-label={`React ${emoji}`} onClick={() => a.react(emoji)} sx={{ fontSize: "0.95rem", width: "1.9em", height: "1.9em", "&:active": { transform: "scale(1.3)" } }}>
               {emoji}
             </IconButton>
           ))}
@@ -152,9 +163,9 @@ export function Chrome({ s, a }: { s: ChromeState; a: ChromeActions }) {
             {s.hasBelow && <Tool title="Slide below (↓)" onClick={a.down}><KeyboardArrowDownRounded /></Tool>}
             <Divider orientation="vertical" flexItem sx={{ mx: 0.5, my: 1 }} />
             <Tooltip title="People watching">
-              <Stack direction="row" spacing={0.5} sx={{ alignItems: "center", px: 1, color: "text.secondary" }}>
-                <GroupsRounded fontSize="small" />
-                <Typography variant="body2" sx={{ fontVariantNumeric: "tabular-nums" }}>{s.online}</Typography>
+              <Stack direction="row" spacing={0.5} sx={{ alignItems: "center", px: 0.75 }}>
+                <GroupsRounded />
+                <Typography sx={{ fontSize: "0.75rem", fontVariantNumeric: "tabular-nums" }}>{s.online}</Typography>
               </Stack>
             </Tooltip>
             <Tool title="All slides (O)" onClick={a.canvas}><GridViewRounded /></Tool>
