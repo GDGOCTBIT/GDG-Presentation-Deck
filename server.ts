@@ -3,7 +3,7 @@ import { basename } from "node:path";
 import { parseDeck, type Slide } from "./src/deck";
 import { REACTIONS } from "./src/shared";
 import { widgets } from "./widgets";
-import { ASSET_EXT, assetFile, createDeck, deckFile, listDecks, validAsset, validSlug } from "./src/decks";
+import { ASSET_EXT, assetFile, createDeck, deckFile, deleteAsset, listAssets, listDecks, validAsset, validSlug } from "./src/decks";
 
 const PASSWORD = process.env.PRESENTER_PASSWORD;
 if (!PASSWORD) throw new Error("Set PRESENTER_PASSWORD (see .env.example)");
@@ -123,6 +123,12 @@ const server = Bun.serve<Data>({
     if (sub === "deck.json") return Response.json(presenter ? room.slides : room.slides.map(({ notes: _, ...s }) => s));
 
     const asset = /^assets\/([^/]+)$/.exec(sub)?.[1];
+    if (asset && req.method === "DELETE") {
+      if (!presenter) return forbidden();
+      if (!validAsset(asset)) return new Response("bad name", { status: 400 });
+      await deleteAsset(room.slug, asset);
+      return new Response(null, { status: 204 });
+    }
     if (asset) {
       if (!validAsset(asset)) return new Response("bad name", { status: 400 });
       const file = Bun.file(assetFile(room.slug, asset));
@@ -132,6 +138,7 @@ const server = Bun.serve<Data>({
     if (!presenter) return sub === "edit" ? Response.redirect("/", 302) : forbidden();
 
     if (sub === "edit") return new Response(Bun.file("public/editor.html"));
+    if (sub === "assets") return Response.json(await listAssets(room.slug));
     if (sub === "raw" && req.method === "GET") return new Response(Bun.file(deckFile(room.slug)));
     if (sub === "raw" && req.method === "PUT") {
       const text = await req.text();

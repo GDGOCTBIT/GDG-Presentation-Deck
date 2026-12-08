@@ -1,10 +1,12 @@
 import { widgets } from "../widgets";
 import { themeButton } from "./theme";
+import { h } from "../widgets/types";
 
 const slug = location.pathname.split("/")[2]!;
 const bar = document.querySelector<HTMLElement>("#bar")!;
 const area = document.querySelector<HTMLTextAreaElement>("#src")!;
 const frame = document.querySelector<HTMLIFrameElement>("#preview")!;
+const drawer = document.querySelector<HTMLElement>("#media")!;
 
 area.value = await (await fetch(`/d/${slug}/raw`)).text();
 frame.src = `/d/${slug}?preview`;
@@ -24,6 +26,7 @@ async function upload(files: Iterable<File>) {
     if (res.ok) insert(`\n![](${(await res.json()).name})\n`);
     else status.textContent = await res.text();
   }
+  if (!drawer.hidden) loadMedia();
 }
 
 let timer: ReturnType<typeof setTimeout>;
@@ -42,8 +45,10 @@ area.addEventListener("input", () => {
 
 area.addEventListener("dragover", (e) => e.preventDefault());
 area.addEventListener("drop", (e) => {
+  const files = [...(e.dataTransfer?.files ?? [])];
+  if (!files.length) return; // text dragged from the media library drops in as usual
   e.preventDefault();
-  upload(e.dataTransfer?.files ?? []);
+  upload(files);
 });
 area.addEventListener("paste", (e) => {
   const files = [...(e.clipboardData?.files ?? [])];
@@ -78,21 +83,71 @@ const group = (...kids: Node[]) => {
 bar.append(
   group(link("Decks", "/"), link("Present", `/d/${slug}`)),
   group(
-    button("Slide", () => insert("\n\n---\n\n## Title\n\n")),
+    button("New column", () => insert("\n\n---\n\n## Title\n\n")),
+    button("Slide below", () => insert("\n\n--\n\n## Title\n\n")),
     button("Reveal step", () => insert(" {step}")),
     button("Notes", () => insert("\n???\nWhat to say on this slide.\n")),
-    button("Image or video", () => picker.click()),
+    button("Media", toggleMedia),
     button("Columns", () => insert("\n|||\n")),
     widgetPicker(),
   ),
   status,
+  button("Canvas", () => frame.contentWindow?.postMessage({ canvas: true }, location.origin)),
   themeButton(),
 );
 
-// Keep the preview on the slide being edited. Mirrors parseDeck: slides split on "---" lines, empty ones dropped.
+// ---------- media library ----------
+
+const fmtSize = (n: number) => (n > 1e6 ? `${(n / 1e6).toFixed(1)} MB` : `${Math.ceil(n / 1e3)} kB`);
+
+async function loadMedia() {
+  const files: { name: string; size: number }[] = await (await fetch(`/d/${slug}/assets`)).json();
+  const list = h("ul", { className: "media-list" },
+    ...files.map(({ name, size }) => {
+      const src = `/d/${slug}/assets/${encodeURIComponent(name)}`;
+      const preview = /\.(mp4|webm)$/i.test(name)
+        ? h("video", { src, muted: true, loop: true, autoplay: true, playsInline: true })
+        : h("img", { src, alt: "", loading: "lazy" });
+      const del = h("button", { type: "button", className: "danger", ariaLabel: `Delete ${name}` }, "Delete");
+      del.onclick = async () => {
+        const used = area.value.includes(`](${name})`);
+        if (!confirm(used ? `${name} is still used in this deck. Delete it anyway? The slide will show a broken image.` : `Delete ${name}?`)) return;
+        await fetch(src, { method: "DELETE" });
+        loadMedia();
+      };
+      const item = h("li", { draggable: true, title: "Click to insert, or drag into the text" },
+        h("div", { className: "media-thumb" }, preview),
+        h("div", { className: "media-meta" }, h("span", {}, name), h("small", {}, fmtSize(size))),
+        del);
+      item.addEventListener("dragstart", (e) => e.dataTransfer?.setData("text/plain", `\n![](${name})\n`));
+      item.addEventListener("click", (e) => {
+        if ((e.target as HTMLElement).closest("button")) return;
+        insert(`\n![](${name})\n`);
+      });
+      return item;
+    }));
+  drawer.replaceChildren(
+    h("header", {},
+      h("h2", {}, "Media"),
+      h("button", { type: "button", className: "primary", onclick: () => picker.click() }, "Upload"),
+      h("button", { type: "button", ariaLabel: "Close media", onclick: toggleMedia }, "×")),
+    files.length ? list : h("p", { className: "muted" }, "Nothing uploaded yet. Upload, drop a file on the text, or paste an image."),
+  );
+}
+
+function toggleMedia() {
+  drawer.hidden = !drawer.hidden;
+  if (!drawer.hidden) loadMedia();
+}
+
+// ---------- preview sync ----------
+
+// Mirrors parseDeck: slides split on "---" and "--" lines, in document order, empty ones dropped.
+const SEP = /^---?$/m;
+
 let lastSlide = -1;
 function follow() {
-  const before = area.value.slice(0, area.selectionStart).split(/^---$/m);
+  const before = area.value.slice(0, area.selectionStart).split(SEP);
   const slide = before.slice(0, -1).filter((s) => s.trim()).length;
   if (slide === lastSlide) return;
   lastSlide = slide;
@@ -102,4 +157,23 @@ for (const ev of ["click", "keyup", "focus"]) area.addEventListener(ev, follow);
 frame.addEventListener("load", () => {
   lastSlide = -1;
   follow();
+});
+
+// A slide picked on the preview's canvas moves the cursor to that slide's text.
+addEventListener("message", (e: MessageEvent) => {
+  const i = e.data?.pick;
+  if (e.origin !== location.origin || !Number.isInteger(i)) return;
+  let at = 0;
+  let n = 0;
+  for (const piece of area.value.split(SEP)) {
+    if (piece.trim() && n++ === i) {
+      const pos = at + piece.search(/\S/);
+      area.focus();
+      area.setSelectionRange(pos, pos);
+      area.scrollTop = area.value.slice(0, pos).split("\n").length * 23 - 60;
+      lastSlide = i;
+      return;
+    }
+    at += piece.length + (area.value.slice(at + piece.length).match(/^\n?---?/)?.[0].length ?? 0);
+  }
 });

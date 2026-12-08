@@ -34,3 +34,8 @@ test("columns keep the heading on top and step kinds are kept", () => {
   expect(slide!.html).toContain('data-step="zoom"');
   expect(slide!.frags).toBe(2);
 });
+
+test("--- starts a column and -- stacks slides below, listed column by column", () => {
+  const slides = parseDeck("# A\n---\n## B\n--\n## B2\n--\n## B3\n---\n## C", "x");
+  expect(slides.map((s) => [s.col, s.row])).toEqual([[0, 0], [1, 0], [1, 1], [1, 2], [2, 0]]);
+});

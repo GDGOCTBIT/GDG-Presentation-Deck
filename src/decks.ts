@@ -1,4 +1,4 @@
-import { mkdir, readdir } from "node:fs/promises";
+import { mkdir, readdir, rm, stat } from "node:fs/promises";
 
 const ROOT = "decks";
 
@@ -31,3 +31,14 @@ export async function createDeck(title: string) {
   await Bun.write(deckFile(slug), `# ${title}\n\nA first slide.\n\n---\n\n## Second slide\n\n- Point one {step}\n- Point two {step}\n`);
   return slug;
 }
+
+export async function listAssets(slug: string) {
+  const dir = `${ROOT}/${slug}/assets`;
+  const names = await readdir(dir).catch(() => [] as string[]); // older decks may have no assets folder yet
+  const files = await Promise.all(
+    names.filter((n) => validAsset(n) && ASSET_EXT.test(n)).map(async (name) => ({ name, size: (await stat(`${dir}/${name}`)).size })),
+  );
+  return files.sort((a, b) => a.name.localeCompare(b.name));
+}
+
+export const deleteAsset = (slug: string, name: string) => rm(assetFile(slug, name), { force: true });

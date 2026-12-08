@@ -15,6 +15,17 @@ This deck is the reference. Open it in the editor to see how each slide is writt
 - Gets highlighted, like a marker pen {step:mark}
 - Gets crossed out when it stops being true {step:strike}
 
+--
+
+## Go deeper with ↓
+
+Slides can stack. `---` starts a new column; `--` puts the next slide **below** this one.
+
+- **← →** move between topics {step}
+- **↑ ↓** move within a topic {step}
+- **Space** walks through everything in order {step}
+- Press **O** to see the whole deck as a canvas {step:mark}
+
 ---
 
 ## Two columns

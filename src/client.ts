@@ -1,12 +1,13 @@
 import qrcode from "qrcode-generator";
+import { openCanvas } from "./canvas";
 import type { Slide } from "./deck";
 import { REACTIONS } from "./shared";
 import { themeButton, toggleTheme } from "./theme";
 import { widgets } from "../widgets";
-import { h, type Mounted } from "../widgets/types";
+import { h, type Ctx, type Mounted } from "../widgets/types";
 
 type Pos = { slide: number; step: number };
-type Overlay = "overview" | "qr" | "help" | null;
+type Overlay = "qr" | "help" | null;
 
 const slug = location.pathname.split("/")[2]!;
 // ?preview is the editor's iframe: local navigation only, no socket, position kept in the hash.
@@ -25,7 +26,7 @@ const laser = document.body.appendChild(h("div", { id: "laser", hidden: true }))
 const overlayEl = document.body.appendChild(h("div", { id: "overlay", hidden: true }));
 const titles = deck.map((s, i) => new DOMParser().parseFromString(s.html, "text/html").querySelector("h1, h2")?.textContent ?? `Slide ${i + 1}`);
 
-const [hs, ht] = location.hash.slice(1).split(".").map(Number);
+const [hs, ht, hc] = location.hash.slice(1).split(".").map(Number);
 let live: Pos = { slide: 0, step: 0 };
 let view: Pos = preview && deck[hs ?? -1] ? { slide: hs!, step: Math.min(ht || 0, deck[hs!]!.steps) } : live;
 let following = true;
@@ -41,9 +42,24 @@ let openedAt = performance.now();
 let shown: Pos = { slide: -1, step: -1 };
 let mounted: Mounted | undefined;
 let socket: WebSocket | undefined;
+let canvas: ReturnType<typeof openCanvas> | undefined;
 
 const send = (msg: object) => socket?.readyState === WebSocket.OPEN && socket.send(JSON.stringify(msg));
 
+const at = (col: number, row: number) => deck.findIndex((s) => s.col === col && s.row === row);
+
+/** Arrow keys walk the grid: ← → between columns, ↑ ↓ within one. Steps on the current slide come first. */
+function move(p: Pos, dir: "left" | "right" | "up" | "down"): Pos {
+  const s = deck[p.slide]!;
+  const forward = dir === "right" || dir === "down";
+  if (forward && p.step < s.steps) return { ...p, step: p.step + 1 };
+  if (!forward && p.step > 0) return { ...p, step: p.step - 1 };
+  const i = { right: at(s.col + 1, 0), left: at(s.col - 1, 0), down: at(s.col, s.row + 1), up: at(s.col, s.row - 1) }[dir];
+  if (i < 0) return p;
+  return { slide: i, step: forward ? 0 : deck[i]!.steps };
+}
+
+/** Space and the ‹ › buttons go through every slide in order, down each column. */
 const next = (p: Pos): Pos =>
   p.step < deck[p.slide]!.steps ? { ...p, step: p.step + 1 }
   : p.slide < deck.length - 1 ? { slide: p.slide + 1, step: 0 }
@@ -134,22 +150,26 @@ function connect() {
 
 // ---------- slide ----------
 
-function buildSlide(slide: Slide) {
-  mounted?.destroy?.();
-  mounted = undefined;
-  openedAt = performance.now();
-  app.innerHTML = `<article class="slide">${slide.html}<div id="widget"></div></article>`;
-  app.querySelectorAll("[data-step]").forEach((marker, i) => {
+/** Draws a slide into `host`. Without a ctx it is a still: no answers, clocks at zero. */
+function paint(host: HTMLElement, slide: Slide, ctx: Ctx): Mounted | undefined {
+  host.innerHTML = `<article class="slide">${slide.html}<div class="widget"></div></article>`;
+  host.querySelectorAll("[data-step]").forEach((marker, i) => {
     const target = marker.closest<HTMLElement>("li, p, blockquote, h1, h2, h3, td") ?? marker.parentElement!;
     target.classList.add("frag");
     target.dataset.n = String(i + 1);
     target.dataset.anim = marker.getAttribute("data-step") || "up";
     marker.remove();
   });
-  notes.innerHTML = slide.notes ?? "<p>No notes for this slide.</p>";
   if (!slide.widget) return;
+  return widgets[slide.widget.type]?.mount(host.querySelector<HTMLElement>(".widget")!, slide.widget.cfg, ctx);
+}
+
+function buildSlide(slide: Slide) {
+  mounted?.destroy?.();
+  openedAt = performance.now();
+  notes.innerHTML = slide.notes ?? "<p>No notes for this slide.</p>";
   const n = view.slide;
-  mounted = widgets[slide.widget.type]?.mount($("#widget"), slide.widget.cfg, {
+  mounted = paint(app, slide, {
     slide: n,
     presenter,
     result: () => results[n],
@@ -161,6 +181,36 @@ function buildSlide(slide: Slide) {
     },
     since: () => performance.now() - (!preview && view.slide === live.slide ? liveSince : openedAt),
   });
+}
+
+/** Canvas thumbnails: every step revealed, live poll results, no input. */
+function paintThumb(host: HTMLElement, slide: Slide) {
+  const i = deck.indexOf(slide);
+  const m = paint(host, slide, { slide: i, presenter: false, result: () => results[i], mine: () => undefined, answer() {}, since: () => 0 });
+  host.querySelectorAll(".frag").forEach((f) => f.classList.add("on"));
+  m?.update(slide.steps - slide.frags);
+  return m;
+}
+
+function toggleCanvas() {
+  if (canvas) {
+    canvas.destroy();
+    canvas = undefined;
+    return render();
+  }
+  canvas = openCanvas({
+    deck,
+    titles,
+    current: view.slide,
+    paint: paintThumb,
+    pick(i) {
+      toggleCanvas();
+      if (preview) parent.postMessage({ pick: i }, location.origin); // move the editor's cursor to this slide
+      go({ slide: i, step: 0 });
+    },
+    close: toggleCanvas,
+  });
+  render();
 }
 
 // ---------- chrome ----------
@@ -181,7 +231,7 @@ const toggle = (o: Exclude<Overlay, null>) => {
 
 function updateHud() {
   const counter = h("span", { className: "counter" }, `${view.slide + 1} / ${deck.length}`);
-  if (preview) return hud.replaceChildren(counter);
+  if (preview) return hud.replaceChildren(counter, iconBtn("▦", "All slides (O)", toggleCanvas));
 
   const left = h("div", { className: "group" },
     ...REACTIONS.map((emoji) =>
@@ -195,8 +245,9 @@ function updateHud() {
     iconBtn("‹", "Previous", () => go(prev(view))),
     counter,
     iconBtn("›", "Next", () => go(next(view))),
+    ...(at(deck[view.slide]!.col, deck[view.slide]!.row + 1) >= 0 ? [iconBtn("⌄", "Slide below (↓)", () => go(move(view, "down")))] : []),
     h("span", { className: "online" }, `${online} watching`),
-    iconBtn("▦", "All slides (O)", () => toggle("overview")),
+    iconBtn("▦", "All slides (O)", toggleCanvas),
     themeButton(),
     iconBtn("⛶", "Fullscreen (F)", toggleFullscreen),
     iconBtn("?", "Keyboard shortcuts (?)", () => toggle("help")),
@@ -232,17 +283,7 @@ function renderOverlay() {
   if (overlay === null) return overlayEl.replaceChildren();
   const close = h("button", { type: "button", className: "close", ariaLabel: "Close", onclick: () => toggle(overlay!) }, "×");
 
-  if (overlay === "overview") {
-    const grid = h("ol", { className: "overview" },
-      ...titles.map((title, i) =>
-        h("li", {}, h("button", {
-          type: "button",
-          className: i === view.slide ? "current" : "",
-          onclick: () => { overlay = null; go({ slide: i, step: 0 }); },
-        }, h("span", { className: "n" }, String(i + 1)), title))));
-    overlayEl.replaceChildren(h("div", { className: "panel wide" }, close, h("h2", {}, "All slides"), grid));
-    grid.querySelector<HTMLElement>(".current")?.focus();
-  } else if (overlay === "qr") {
+  if (overlay === "qr") {
     const url = `${location.origin}/d/${slug}`;
     const qr = qrcode(0, "M");
     qr.addData(url);
@@ -252,7 +293,7 @@ function renderOverlay() {
     overlayEl.replaceChildren(h("div", { className: "panel join" }, close, h("h2", {}, "Join on your phone"), code, h("p", { className: "url" }, url)));
   } else {
     const keys: [string, string][] = [
-      ["→  Space", "Next step"], ["←", "Previous step"], ["O", "All slides"], ["F", "Fullscreen"], ["T", "Light or dark theme"], ["?", "This list"], ["Esc", "Close"],
+      ["Space", "Next, in order"], ["← →", "Previous or next column"], ["↑ ↓", "Up or down a column"], ["O", "All slides on a canvas"], ["F", "Fullscreen"], ["T", "Light or dark theme"], ["?", "This list"], ["Esc", "Close"],
       ...(presenter ? ([["N", "Speaker notes"], ["L", "Laser pointer"], ["C", "Confetti for everyone"], ["Q", "Join QR code"]] as [string, string][]) : []),
     ];
     overlayEl.replaceChildren(h("div", { className: "panel" }, close, h("h2", {}, "Keyboard shortcuts"),
@@ -275,7 +316,8 @@ function render() {
   mounted?.update(Math.max(0, view.step - slide.frags));
   progress.style.transform = `scaleX(${(view.slide + 1) / deck.length})`;
   notes.hidden = !(presenter && showNotes && !preview);
-  if (preview) history.replaceState(null, "", `#${view.slide}.${view.step}`);
+  if (preview) history.replaceState(null, "", `#${view.slide}.${view.step}.${canvas ? 1 : 0}`); // survives the reload after each save
+  canvas?.setCurrent(view.slide);
   updateHud();
   if (!preview) renderOverlay();
   shown = view;
@@ -284,10 +326,13 @@ function render() {
 document.addEventListener("keydown", (e) => {
   if (["INPUT", "TEXTAREA"].includes((e.target as HTMLElement).tagName) || e.metaKey || e.ctrlKey || e.altKey) return;
   const k = e.key.toLowerCase();
-  if (["arrowright", "pagedown", " "].includes(k)) go(next(view));
-  else if (["arrowleft", "pageup"].includes(k)) go(prev(view));
+  if (["pagedown", " "].includes(k)) go(next(view));
+  else if (k === "pageup") go(prev(view));
+  else if (k.startsWith("arrow")) go(move(view, k.slice(5) as "left" | "right" | "up" | "down"));
+  else if (k === "escape" && canvas) toggleCanvas();
   else if (k === "escape" && overlay) toggle(overlay);
-  else if (k === "o") toggle("overview");
+  else if (k === "enter" && canvas) toggleCanvas();
+  else if (k === "o") toggleCanvas();
   else if (k === "?") toggle("help");
   else if (k === "f") toggleFullscreen();
   else if (k === "t") toggleTheme();
@@ -310,8 +355,10 @@ document.addEventListener("mousemove", () => {
 // The editor tells its preview which slide the cursor is on.
 if (preview) {
   addEventListener("message", (e: MessageEvent) => {
+    if (e.origin !== location.origin) return;
+    if (e.data?.canvas) return toggleCanvas();
     const s = e.data?.slide;
-    if (e.origin !== location.origin || !Number.isInteger(s) || !deck[s]) return;
+    if (!Number.isInteger(s) || !deck[s] || s === view.slide) return;
     view = { slide: s, step: deck[s]!.steps };
     render();
   });
@@ -320,3 +367,4 @@ if (preview) {
 document.title = titles[0] ?? slug;
 if (!preview) connect();
 render();
+if (preview && hc === 1) toggleCanvas();
