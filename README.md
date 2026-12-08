@@ -11,6 +11,8 @@ bun test
 
 Open **`decks/feature-tour`** in the editor: every feature below is shown there, with its source.
 
+Agents: read [`llms.txt`](llms.txt) for the full deck format and how to convert PowerPoint decks, and validate with `bun run check <slug>`.
+
 ## Using it
 
 - `/` is the presenter library: log in, see every deck, create one, copy its viewer link.

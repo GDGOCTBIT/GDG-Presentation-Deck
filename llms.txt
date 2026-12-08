@@ -1,0 +1,362 @@
+# Intero-PPT deck format
+
+> Intero-PPT plays live, interactive slide decks written in Markdown. A deck is one folder: `decks/<slug>/deck.md` plus `decks/<slug>/assets/` for images and videos. This file is everything an agent needs to write a new deck or convert a PowerPoint (.pptx) deck into this format, with step-by-step reveals, animated diagrams, polls and speaker notes. Validate every deck with `bun run check <slug>` before handing it over.
+
+## Workflow
+
+1. Pick a slug: lowercase letters, digits and dashes, at most 61 characters (`intro-to-git`). It becomes the URL `/d/<slug>`.
+2. Create `decks/<slug>/deck.md`, and put media in `decks/<slug>/assets/`.
+3. Run `bun run check <slug>`. It parses the deck exactly as the server does, lists every slide with its grid position, widget and step count, and fails on bad widget blocks or missing media. Fix everything it reports.
+4. A running server caches a deck once it has been opened. After editing files on disk, restart the server (`bun run dev` restarts on its own when code changes, but not when decks change), or save through the editor at `/d/<slug>/edit`.
+
+Writing through HTTP instead of the file system (presenter cookie required):
+- `POST /login` with body `{"password": "..."}` sets the `auth` cookie.
+- `POST /api/decks` with body `{"title": "My deck"}` creates a deck from a template and returns `{"slug": "..."}`.
+- `PUT /d/<slug>/raw` with the Markdown as the body saves it. It returns 400 and the reason if the deck is invalid, and keeps the old version.
+- `POST /d/<slug>/upload?name=<file>` with the raw file as the body uploads media (25 MB max) and returns `{"name": "<stored name>"}`. The stored name is lowercased and unsafe characters become `-`, so use the returned name.
+
+## Deck structure
+
+The first `# Heading` in the file is the deck's title in the library.
+
+Four line markers are structural. Each must be alone on its own line, with no spaces:
+
+| Line | Meaning |
+|---|---|
+| `---` | Start a new slide in a new column (the next topic). |
+| `--` | Start a new slide below the current one (going deeper into the same topic). |
+| `\|\|\|` | Split the current slide into side-by-side columns. If the slide starts with a heading, it stays above the columns. |
+| `???` | Everything after it on this slide is speaker notes. Only the presenter receives them. |
+
+A deck that only uses `---` is a plain row of slides. The audience moves with ← → between columns and ↑ ↓ within one, and Space walks every slide in order: down each column, then on to the next column. Use `--` for optional detail, examples or exercises under a main slide.
+
+These markers apply everywhere, including inside code blocks. A code sample that contains a line that is exactly `---` or `--` (YAML front matter, SQL comments) will be split into separate slides. Change such lines (for example `-- comment` with text after it is fine; YAML `---` can be dropped).
+
+Everything else is ordinary GitHub-flavoured Markdown: headings, bold, italics, `~~strikethrough~~`, lists, links, tables, block quotes, inline code and fenced code blocks. Raw HTML is passed through, but avoid it; the theme styles plain Markdown.
+
+## Reveal steps
+
+Put a marker at the end of a line to reveal that block on a later key press. The marker applies to the whole enclosing block: a list item, paragraph, block quote, heading (h1–h3) or table cell.
+
+| Marker | Effect |
+|---|---|
+| `{step}` | Hidden, then rises into place. |
+| `{step:left}` | Hidden, then slides in from the left. |
+| `{step:zoom}` | Hidden, then zooms in. |
+| `{step:mark}` | Always visible; gets a highlighter stroke on its step. |
+| `{step:strike}` | Always visible; gets crossed out and greyed on its step. |
+
+Reveals happen in document order, one per press. Any other text inside the braces is printed literally. If the slide also has a widget, all reveals come first and the widget's steps follow.
+
+```markdown
+## Why branches?
+
+- Work on a feature without breaking main {step}
+- Try ideas you might throw away {step}
+- Branches are expensive to create {step:strike}
+- Creating one is instant: it is just a label {step:mark}
+```
+
+## Images and video
+
+Write `![alt text](file.png)` with a bare file name and it loads from this deck's `assets/` folder. Full `https://` URLs also work.
+
+- Allowed types: `.png`, `.jpg`, `.jpeg`, `.gif`, `.webp`, `.mp4`, `.webm`. SVG, EMF, WMF and TIFF are not allowed: convert them to PNG.
+- File names must start with a letter, digit or underscore and contain only letters, digits, `_`, `.` and `-`. Use lowercase (`merge-diagram.png`).
+- A `.mp4` or `.webm` written in image syntax plays as a muted, looping video.
+- Images are scaled to fit within about half the screen height. For a big picture, give it its own slide with a short heading.
+
+## Widgets
+
+A widget is a fenced block whose language is the widget name. Use at most one widget per slide; a second widget block on the same slide shows as plain code. The widget always appears at the bottom of its slide, below the slide's text, wherever the block is written. The opening line must be exactly three backticks followed by the name. Widget bodies are checked when the deck is saved, and `bun run check` prints the exact error.
+
+### scene: animated diagrams written as code
+
+The stage is 2:1. `X Y` is the centre of a shape, as a percentage of the stage's width and height (0–100; keep shapes between about 8 and 92 so they are not clipped). Declare shapes first, then `step:` lines. Each `step:` line is one key press and holds comma-separated actions that happen together, animated.
+
+Declarations (`ID` is a unique word without spaces; labels go in double quotes and cannot contain `"`):
+
+```
+box    ID "Label" X Y [W H] [l0-l5] [hidden]    default size 20 x 18
+chip   ID "Label" X Y [W H] [l0-l5] [hidden]    pill shape, default size 13 x 9
+circle ID "Label" X Y [W H] [l0-l5] [hidden]    default 11 x 22; radius is the smaller side, so set H = 2 * W
+text   ID "Label" X Y [hidden]                  large plain text, no outline
+arrow  ID FROM TO ["label"] [hidden]            FROM and TO must be shapes declared above
+// a line starting with // is a comment
+```
+
+`W` is a percent of stage width and `H` a percent of stage height. Colours: `l0` blue (box default), `l1` coral, `l2` mint (chip default), `l3` violet (circle default), `l4` pink, `l5` cyan.
+
+Actions in `step:` lines. Actions marked "ID…" take several IDs separated by spaces. Arrows respond to `show`, `hide`, `glow`, `unglow`, `dim`, `undim` and `label`; the rest apply to shapes only.
+
+| Action | Effect |
+|---|---|
+| `show ID…` / `hide ID…` | Fade in or out. Declare with `hidden` to start invisible. |
+| `move ID X Y` | Glide a shape to a new centre. Arrows attached to it follow. |
+| `glow ID…` / `unglow ID…` | Highlight with the accent colour, or remove it. |
+| `dim ID…` / `undim ID…` | Fade to 25% to push into the background, or restore. |
+| `pulse ID…` | Brief pop to draw attention (one-off, when stepping forward). |
+| `color ID l3` | Change colour. |
+| `label ID "New text"` | Change the text. |
+
+```scene
+box wd "Working dir" 15 30
+box stage "Staging area" 50 30 l2
+box repo "Repository" 85 30 l3
+chip f "app.js" 15 78 hidden
+arrow a1 wd stage "git add" hidden
+arrow a2 stage repo "git commit" hidden
+step: show f, pulse f
+step: show a1, move f 50 78, glow stage
+step: show a2, move f 85 78, unglow stage, glow repo
+```
+
+Use a scene for any process, flow, architecture or before/after diagram, and for SmartArt or shape diagrams in a PowerPoint deck. Build it up over several steps instead of showing it all at once.
+
+### git-graph: a live commit graph
+
+One git command per `- ` line, each one a step. Supported: `commit`, `branch NAME`, `checkout NAME`, `checkout -b NAME`, `merge NAME`, `rebase NAME`. A leading `git ` is optional. Start with `commit`; a branch must exist before you check it out. Commits are labelled C1, C2…, merge commits M…, and rebased copies get a `'`. Add `sandbox: true` to let the audience type their own commands under the graph.
+
+```git-graph
+- commit
+- checkout -b feature
+- commit
+- checkout main
+- commit
+- merge feature
+```
+
+### walkthrough: code with a moving focus
+
+The first line is `focus:` followed by step groups separated by `|`. Each group is line ranges separated by commas (`2-4,7`). Line numbers are 1-based and count from the first code line after `focus:`. Every group is one step; other lines dim.
+
+```walkthrough
+focus: 1 | 3-5 | 7
+const branch = await git.currentBranch()
+
+if (branch === "main") {
+  throw new Error("Make a branch first")
+}
+
+await git.push("origin", branch)
+```
+
+### terminal: replay a shell session
+
+Each line starting with `$ ` is a command and one step: it types out, then the lines below it appear as its output. An optional first line `title: ~/project` sets the window title.
+
+```terminal
+title: ~/project
+$ git switch -c fix-typo
+Switched to a new branch 'fix-typo'
+$ git push -u origin fix-typo
+ * [new branch]      fix-typo -> fix-typo
+```
+
+### poll: multiple choice
+
+Options are separated by `|`, so option text cannot contain `|`. `answer:` is the 0-based index of the correct option. The audience sees live counts and the right answer after voting.
+
+```poll
+q: Which command creates a branch and switches to it?
+options: git branch new | git switch -c new | git checkout new
+answer: 1
+```
+
+### ask: open question with a live word cloud
+
+Answers are up to 40 characters; identical answers (ignoring case) grow bigger.
+
+```ask
+q: In one word, how does git feel right now?
+```
+
+### timer: synced countdown
+
+`minutes:` and/or `seconds:` (up to 3 hours), plus an optional `label:`. It starts when the presenter reaches the slide and shows the same time on every screen.
+
+```timer
+minutes: 3
+label: Make a branch, commit, and push it
+```
+
+### embed: a live web page
+
+`url:` must be https. `height:` is a percent of the screen height (10–100, default 60). Many sites (GitHub, Google, most banks and social networks) refuse to be framed and will show a blocked page; test first, or use a screenshot instead.
+
+```embed
+url: https://learngitbranching.js.org/?NODEMO
+height: 55
+```
+
+## Converting a PowerPoint deck
+
+Goal: the same content and order, rebuilt so it plays well live. Don't paste screenshots of slides unless a slide cannot be rebuilt.
+
+### Mapping
+
+| PowerPoint | Deck |
+|---|---|
+| Title slide | `# Title` plus a subtitle paragraph, first slide. |
+| Slide title | `## Title`. |
+| Bullet text, indent levels | `- ` list items, indented two spaces per level. |
+| Entrance animation ("on click"), or a bullet list built one paragraph at a time | `{step}` on that line. Fly in from the left becomes `{step:left}`, zoom or grow becomes `{step:zoom}`. "With previous" joins the previous step: mark only the first block. |
+| Emphasis animation on text | `{step:mark}`. |
+| Exit animation, or text later crossed out | `{step:strike}`. |
+| Motion paths, SmartArt, flowcharts, connected shapes | `scene`, one `step:` per click of the original animation. |
+| Code or console screenshots | Retype as `walkthrough` or `terminal`. |
+| Pictures | Save to `assets/` and use `![alt](name.png)`. Keep alt text short and descriptive. |
+| Video | Save `.mp4` to `assets/` (keep it small) and use image syntax. |
+| Table | Markdown table. |
+| Chart | Markdown table of the numbers, or a PNG of the chart. |
+| Two content boxes side by side | `\|\|\|` columns. |
+| Section header slides | Start a new column with `---`; put the section's slides below it with `--` if they are details of one idea. |
+| Speaker notes | `???` followed by the notes. |
+| A "questions?" or quiz slide | `poll` or `ask`. |
+| An exercise slide | Instructions, then a `timer`. |
+| Transitions, themes, fonts, colours, slide numbers, footers, logos | Drop them. The player supplies the theme, transitions and progress. |
+
+### Extracting with python-pptx
+
+`pip install python-pptx`. The script below prints each slide's title, text by indent level, tables, pictures (saved to assets), notes, and the order of on-click animations. Use its output to write `deck.md` by hand, with the mapping above.
+
+```python
+import sys
+from pathlib import Path
+from pptx import Presentation
+from pptx.enum.shapes import MSO_SHAPE_TYPE
+
+src, slug = sys.argv[1], sys.argv[2]
+assets = Path("decks") / slug / "assets"
+assets.mkdir(parents=True, exist_ok=True)
+
+for n, slide in enumerate(Presentation(src).slides, 1):
+    print(f"\n===== slide {n}")
+    # Shape ids in on-click order (entrance, emphasis and exit effects), best effort.
+    order = []
+    for ctn in slide.element.xpath('.//p:cTn[@nodeType="clickEffect"]'):
+        for spid in ctn.xpath('.//p:spTgt/@spid'):
+            if spid not in order:
+                order.append(spid)
+    for shape in slide.shapes:
+        step = f"  [click {order.index(str(shape.shape_id)) + 1}]" if str(shape.shape_id) in order else ""
+        if shape.shape_type == MSO_SHAPE_TYPE.PICTURE:
+            ext = shape.image.ext.lower()
+            name = f"s{n}-{shape.shape_id}.{ext}"
+            (assets / name).write_bytes(shape.image.blob)
+            print(f"IMAGE {name}{step}" + ("  (convert to png)" if ext not in {"png", "jpg", "jpeg", "gif", "webp"} else ""))
+        elif shape.has_text_frame and shape.text_frame.text.strip():
+            is_title = slide.shapes.title is not None and shape.shape_id == slide.shapes.title.shape_id
+            print(("TITLE " if is_title else "TEXT") + step)
+            for p in shape.text_frame.paragraphs:
+                if p.text.strip():
+                    print(f"  {'  ' * p.level}- {p.text.strip()}")
+        elif shape.has_table:
+            print("TABLE" + step)
+            for row in shape.table.rows:
+                print("  | " + " | ".join(c.text.strip() for c in row.cells) + " |")
+        elif shape.has_chart:
+            print(f"CHART {shape.chart.chart_type}{step}  (rebuild as a table or export as png)")
+        elif shape.shape_type == MSO_SHAPE_TYPE.GROUP:
+            print(f"GROUP of {len(shape.shapes)} shapes{step}  (likely a diagram: rebuild as a scene)")
+    if slide.has_notes_slide and slide.notes_slide.notes_text_frame.text.strip():
+        print("NOTES\n  " + slide.notes_slide.notes_text_frame.text.strip().replace("\n", "\n  "))
+```
+
+Notes on the extraction:
+- The click order is best effort. Animations that build a text box paragraph by paragraph are listed once for the shape: give each bullet its own `{step}`.
+- Pictures inside groups and placeholders filled with pictures may be missed; check the original slide.
+- To see what a slide looked like, render the original to images: `soffice --headless --convert-to pdf deck.pptx`, then `pdftoppm -png -r 80 deck.pdf slide`. Use these renders only as a reference, or as a last-resort image for a slide that cannot be rebuilt.
+- Rename extracted images to descriptive lowercase names before using them.
+
+## Writing good decks
+
+- One idea per slide. A heading and at most about five short bullets; move details to a `--` slide below or to the speaker notes.
+- Use `{step}` so people read along with you, not ahead of you.
+- Prefer a `scene` to a static diagram when something moves, flows or changes state.
+- Add an `ask` or `poll` every 8 to 12 slides to keep the room involved, and a `timer` on every hands-on exercise.
+- Put what the speaker says in `???` notes, not on the slide.
+- Headings in sentence case. No decorative emoji in headings.
+
+## Complete example
+
+````markdown
+# Git branches, visually
+
+A 20 minute introduction.
+
+???
+Ask who has used git before.
+
+---
+
+## A branch is just a label
+
+- It points at one commit {step}
+- Making a branch copies nothing {step}
+- Branches are heavy and slow {step:strike}
+
+--
+
+## See it happen
+
+```git-graph
+- commit
+- commit
+- checkout -b feature
+- commit
+- checkout main
+- commit
+```
+
+---
+
+## Where your changes go
+
+```scene
+box wd "Working dir" 15 30
+box stage "Staging area" 50 30 l2
+box repo "Repository" 85 30 l3
+chip f "app.js" 15 78 hidden
+arrow a1 wd stage "git add" hidden
+arrow a2 stage repo "git commit" hidden
+step: show f
+step: show a1, move f 50 78, glow stage
+step: show a2, move f 85 78, unglow stage, glow repo
+```
+
+---
+
+## Merge or rebase?
+
+Merge keeps history as it happened. {step}
+
+|||
+
+Rebase rewrites it into a line. {step}
+
+---
+
+## Quick check
+
+```poll
+q: What is a branch?
+options: A copy of the repository | A movable label on a commit | A folder
+answer: 1
+```
+
+---
+
+## Your turn
+
+```timer
+minutes: 3
+label: Create a branch, commit, merge it into main
+```
+````
+
+## Optional
+
+- `decks/feature-tour/deck.md` is a working deck that uses every feature above.
+- `widgets/scene.ts` (top comment) is the authoritative scene syntax; `widgets/*.ts` define every widget's `parse` rules.
+- New widget types are added in code (`widgets/types.ts`, registered in `widgets/index.ts`), not in decks.

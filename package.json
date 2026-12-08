@@ -5,7 +5,8 @@
   "scripts": {
     "dev": "bun --watch server.ts",
     "start": "bun server.ts",
-    "test": "bun test"
+    "test": "bun test",
+    "check": "bun scripts/check.ts"
   },
   "devDependencies": {
     "@types/bun": "latest",
