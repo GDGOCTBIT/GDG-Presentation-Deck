@@ -85,6 +85,17 @@ export class Room extends DurableObject<Env> {
       return json({ slug });
     }
 
+    if (op === "delete") {
+      // The files are already gone from GitHub; forget the room so a new deck with this slug starts clean.
+      for (const ws of this.sockets()) ws.close(1000, "deck deleted");
+      await this.ctx.storage.deleteAll();
+      this.deck = undefined;
+      this.slides = [];
+      this.live = { slide: 0, step: 0 };
+      this.answers = {};
+      return new Response(null, { status: 204 });
+    }
+
     if (!(await this.load(slug))) return new Response("no such deck", { status: 404 });
     const deck = this.deck!;
 

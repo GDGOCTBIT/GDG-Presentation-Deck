@@ -44,11 +44,23 @@ function library(decks: { slug: string; title: string }[]) {
       await navigator.clipboard.writeText(`${location.origin}/d/${slug}`);
       copy.textContent = "Link copied";
     };
+    const del = h("button", { type: "button", className: "danger" }, "Delete");
+    del.onclick = async () => {
+      if (!confirm(`Delete "${title}"? Its slides and media are removed from GitHub (still recoverable from git history).`)) return;
+      del.disabled = true;
+      del.textContent = "Deleting…";
+      const res = await fetch(`/d/${slug}`, { method: "DELETE" });
+      if (res.ok) return location.reload();
+      alert(`Could not delete: ${await res.text()}`);
+      del.disabled = false;
+      del.textContent = "Delete";
+    };
     return h("li", { className: "deck" },
       h("a", { href: `/d/${slug}`, className: "title" }, title, h("small", {}, `/d/${slug}`)),
       h("a", { href: `/d/${slug}`, className: "btn primary" }, "Present"),
       h("a", { href: `/d/${slug}/edit`, className: "btn" }, "Edit"),
-      copy);
+      copy,
+      del);
   });
 
   page(

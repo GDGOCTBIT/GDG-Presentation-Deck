@@ -17,7 +17,7 @@ Agents: read [`llms.txt`](llms.txt) for the full deck format and how to convert 
 
 ## Using it
 
-- `/` is the presenter library: log in, see every deck, create one, copy its viewer link.
+- `/` is the presenter library: log in, see every deck, create one, copy its viewer link, or delete one (its files are removed from GitHub; git history keeps them).
 - `/d/<slug>` is the deck. Viewers follow live (arrow keys leave the feed, **Back to live** rejoins). Only a logged-in presenter drives the room.
 - `/d/<slug>/edit` is the editor: Markdown on the left, live preview on the right that follows your cursor. Changes save as a draft within a second, and everyone watching sees them; **Publish** commits the draft to GitHub. **Canvas** shows the whole deck in the preview; click a slide to jump the cursor to it. **Media** opens the deck's library: upload, click or drag to insert, delete. Dropping or pasting a file onto the text uploads it too.
 - Press `O` anywhere for the canvas: every slide as a live thumbnail on a board. Drag to pan, scroll or pinch to zoom, click to open.

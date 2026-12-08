@@ -103,7 +103,7 @@ async function route(req: Request, env: Env, ctx: ExecutionContext): Promise<Res
   if (!validSlug(slug)) return text("no such deck", 404);
   const sub = m[2] ?? "";
 
-  if (sub === "") return (await exists(slug)) ? page("/index.html") : text("no such deck", 404);
+  if (sub === "" && req.method === "GET") return (await exists(slug)) ? page("/index.html") : text("no such deck", 404);
   if (sub === "deck.json") return toRoom(slug, "deck.json");
 
   const asset = /^assets\/([^/]+)$/.exec(sub)?.[1];
@@ -128,6 +128,19 @@ async function route(req: Request, env: Env, ctx: ExecutionContext): Promise<Res
   }
 
   if (!presenter) return sub === "edit" ? Response.redirect(new URL("/", url).href, 302) : forbidden();
+
+if (sub === "" && req.method === "DELETE") {
+  const prefix = `decks/${slug}/`;
+  // deck.md goes last, so a deck that fails half way still shows in the library and can be deleted again.
+  const files = (await github.tree()).map((f) => f.path).filter((p) => p.startsWith(prefix)).sort((a, b) => Number(a.endsWith("/deck.md")) - Number(b.endsWith("/deck.md")));
+  if (!files.length) return text("no such deck", 404);
+  for (const path of files) {
+    await github.remove(path, `deck(${slug}): delete`);
+    if (path.startsWith(`${prefix}assets/`)) await caches.default.delete(new Request(new URL(`/d/${slug}/${path.slice(prefix.length)}`, url)));
+  }
+  await toRoom(slug, "delete", { method: "POST" });
+  return new Response(null, { status: 204 });
+}
 
   if (sub === "edit") return page("/editor.html");
   if (sub === "raw") return toRoom(slug, "raw", { method: req.method, body: req.method === "PUT" ? await req.text() : null });
