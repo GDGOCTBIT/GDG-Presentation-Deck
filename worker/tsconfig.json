@@ -1,5 +1,4 @@
 {
-  // Cloudflare runtime types only; "#widgets" points at a server-side declaration (see widgets.d.ts).
   "compilerOptions": {
     "target": "ESNext",
     "module": "ESNext",

@@ -1,15 +1,14 @@
 import qrcode from "qrcode-generator";
+import { widgets } from "../widgets";
+import { type Ctx, h, type Mounted } from "../widgets/types";
 import { openCanvas } from "./canvas";
 import type { Slide } from "./deck";
 import { Chrome, type Overlay } from "./ui/Chrome";
 import { mount } from "./ui/mui";
-import { widgets } from "../widgets";
-import { h, type Ctx, type Mounted } from "../widgets/types";
 
 type Pos = { slide: number; step: number };
 
 const slug = location.pathname.split("/")[2]!;
-// ?preview is the editor's iframe: local navigation only, no socket, position kept in the hash.
 const preview = new URLSearchParams(location.search).has("preview");
 const deck: Slide[] = await (await fetch(`/d/${slug}/deck.json`)).json();
 const { role }: { role: "presenter" | "viewer" } = await (await fetch("/me")).json();
@@ -26,7 +25,10 @@ const qrSvg = (() => {
   qr.make();
   return qr.createSvgTag({ cellSize: 8, margin: 2, scalable: true });
 })();
-const titles = deck.map((s, i) => new DOMParser().parseFromString(s.html, "text/html").querySelector("h1, h2")?.textContent ?? `Slide ${i + 1}`);
+const titles = deck.map(
+  (s, i) =>
+    new DOMParser().parseFromString(s.html, "text/html").querySelector("h1, h2")?.textContent ?? `Slide ${i + 1}`,
+);
 
 const [hs, ht, hc] = location.hash.slice(1).split(".").map(Number);
 let live: Pos = { slide: 0, step: 0 };
@@ -39,7 +41,7 @@ let overlay: Overlay = null;
 let notesHtml = "";
 let results: Record<number, unknown> = {};
 const mine = new Map<number, unknown>();
-let liveSince = performance.now(); // local clock time when the room entered the live slide
+let liveSince = performance.now();
 let openedAt = performance.now();
 let shown: Pos = { slide: -1, step: -1 };
 let mounted: Mounted | undefined;
@@ -50,40 +52,38 @@ const send = (msg: object) => socket?.readyState === WebSocket.OPEN && socket.se
 
 const at = (col: number, row: number) => deck.findIndex((s) => s.col === col && s.row === row);
 
-/** Arrow keys walk the grid: ← → between columns, ↑ ↓ within one. Steps on the current slide come first. */
 function move(p: Pos, dir: "left" | "right" | "up" | "down"): Pos {
   const s = deck[p.slide]!;
   const forward = dir === "right" || dir === "down";
   if (forward && p.step < s.steps) return { ...p, step: p.step + 1 };
   if (!forward && p.step > 0) return { ...p, step: p.step - 1 };
-  const i = { right: at(s.col + 1, 0), left: at(s.col - 1, 0), down: at(s.col, s.row + 1), up: at(s.col, s.row - 1) }[dir];
+  const i = { right: at(s.col + 1, 0), left: at(s.col - 1, 0), down: at(s.col, s.row + 1), up: at(s.col, s.row - 1) }[
+    dir
+  ];
   if (i < 0) return p;
   return { slide: i, step: forward ? 0 : deck[i]!.steps };
 }
 
-/** Space and the ‹ › buttons go through every slide in order, down each column. */
 const next = (p: Pos): Pos =>
-  p.step < deck[p.slide]!.steps ? { ...p, step: p.step + 1 }
-  : p.slide < deck.length - 1 ? { slide: p.slide + 1, step: 0 }
-  : p;
+  p.step < deck[p.slide]!.steps
+    ? { ...p, step: p.step + 1 }
+    : p.slide < deck.length - 1
+      ? { slide: p.slide + 1, step: 0 }
+      : p;
 const prev = (p: Pos): Pos =>
-  p.step > 0 ? { ...p, step: p.step - 1 }
-  : p.slide > 0 ? { slide: p.slide - 1, step: deck[p.slide - 1]!.steps }
-  : p;
+  p.step > 0 ? { ...p, step: p.step - 1 } : p.slide > 0 ? { slide: p.slide - 1, step: deck[p.slide - 1]!.steps } : p;
 
 function go(to: Pos) {
   if (drives) return void send({ t: "nav", ...to });
-  following = false; // a viewer who navigates leaves the live feed until "Back to live"
+  following = false;
   view = to;
   render();
 }
 
-// ---------- effects ----------
-
 const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 function float(emoji: string) {
-  if (floats.childElementCount > 40) return; // a burst of reactions should not flood the DOM
+  if (floats.childElementCount > 40) return;
   const el = h("span", { className: "float" }, emoji);
   el.style.left = `${70 + Math.random() * 25}%`;
   el.addEventListener("animationend", () => el.remove());
@@ -107,7 +107,10 @@ function confetti() {
 let laserHide: ReturnType<typeof setTimeout>;
 function showLaser(x: number | null, y: number | null) {
   const slide = app.querySelector(".slide");
-  if (x === null || y === null || !slide) return void (laser.hidden = true);
+  if (x === null || y === null || !slide) {
+    laser.hidden = true;
+    return;
+  }
   const r = slide.getBoundingClientRect();
   laser.hidden = false;
   laser.style.transform = `translate(${r.left + x * r.width}px, ${r.top + y * r.height}px)`;
@@ -125,12 +128,10 @@ document.addEventListener("mousemove", (e) => {
   const inside = x >= 0 && x <= 1 && y >= 0 && y <= 1;
   showLaser(inside ? x : null, inside ? y : null);
   const now = performance.now();
-  if (now - lastPointer < 40) return; // ~25 updates a second is smooth enough and cheap for 200 viewers
+  if (now - lastPointer < 40) return;
   lastPointer = now;
   send(inside ? { t: "pointer", x, y } : { t: "pointer", x: null, y: null });
 });
-
-// ---------- socket ----------
 
 function connect() {
   socket = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws?deck=${slug}`);
@@ -150,12 +151,10 @@ function connect() {
   socket.onclose = () => setTimeout(connect, 1000);
 }
 
-// ---------- slide ----------
-
-/** Draws a slide into `host`. Without a ctx it is a still: no answers, clocks at zero. */
 function paint(host: HTMLElement, slide: Slide, ctx: Ctx): Mounted | undefined {
   host.innerHTML = `<article class="slide">${slide.html}<div class="widget"></div></article>`;
-  host.dataset.tint = String(slide.col % 4); // each column takes the next brand colour
+  host.dataset.tint = String(slide.col % 4);
+  host.toggleAttribute("data-cover", slide.col === 0 && slide.row === 0);
   host.querySelectorAll("[data-step]").forEach((marker, i) => {
     const target = marker.closest<HTMLElement>("li, p, blockquote, h1, h2, h3, td") ?? marker.parentElement!;
     target.classList.add("frag");
@@ -186,11 +185,17 @@ function buildSlide(slide: Slide) {
   });
 }
 
-/** Canvas thumbnails: every step revealed, live poll results, no input. */
 function paintThumb(host: HTMLElement, slide: Slide) {
   const i = deck.indexOf(slide);
-  const m = paint(host, slide, { slide: i, presenter: false, result: () => results[i], mine: () => undefined, answer() {}, since: () => 0 });
-  host.querySelectorAll(".frag").forEach((f) => f.classList.add("on"));
+  const m = paint(host, slide, {
+    slide: i,
+    presenter: false,
+    result: () => results[i],
+    mine: () => undefined,
+    answer() {},
+    since: () => 0,
+  });
+  for (const f of host.querySelectorAll(".frag")) f.classList.add("on");
   m?.update(slide.steps - slide.frags);
   return m;
 }
@@ -208,15 +213,13 @@ function toggleCanvas() {
     paint: paintThumb,
     pick(i) {
       toggleCanvas();
-      if (preview) parent.postMessage({ pick: i }, location.origin); // move the editor's cursor to this slide
+      if (preview) parent.postMessage({ pick: i }, location.origin);
       go({ slide: i, step: 0 });
     },
     close: toggleCanvas,
   });
   render();
 }
-
-// ---------- chrome ----------
 
 function toggleFullscreen() {
   if (document.fullscreenElement) document.exitFullscreen();
@@ -244,7 +247,15 @@ function drawChrome() {
   chrome(
     <Chrome
       s={{
-        preview, presenter, slug, slide: view.slide, total: deck.length, following, online, overlay, qrSvg,
+        preview,
+        presenter,
+        slug,
+        slide: view.slide,
+        total: deck.length,
+        following,
+        online,
+        overlay,
+        qrSvg,
         hasBelow: at(s.col, s.row + 1) >= 0,
         notes: presenter && showNotes ? notesHtml : null,
         laser: laserOn,
@@ -253,12 +264,22 @@ function drawChrome() {
         prev: () => go(prev(view)),
         next: () => go(next(view)),
         down: () => go(move(view, "down")),
-        backToLive: () => { following = true; view = live; render(); },
+        backToLive: () => {
+          following = true;
+          view = live;
+          render();
+        },
         canvas: toggleCanvas,
         fullscreen: toggleFullscreen,
         toggle,
-        close: () => { overlay = null; render(); },
-        notes: () => { showNotes = !showNotes; render(); },
+        close: () => {
+          overlay = null;
+          render();
+        },
+        notes: () => {
+          showNotes = !showNotes;
+          render();
+        },
         laser: toggleLaser,
         react: (emoji) => send({ t: "react", emoji }),
       }}
@@ -269,9 +290,10 @@ function drawChrome() {
 function render() {
   const slide = deck[view.slide]!;
   if (shown.slide !== view.slide) buildSlide(slide);
-  app.querySelectorAll<HTMLElement>(".frag").forEach((f) => f.classList.toggle("on", Number(f.dataset.n) <= view.step));
+  for (const f of app.querySelectorAll<HTMLElement>(".frag"))
+    f.classList.toggle("on", Number(f.dataset.n) <= view.step);
   mounted?.update(Math.max(0, view.step - slide.frags));
-  if (preview) history.replaceState(null, "", `#${view.slide}.${view.step}.${canvas ? 1 : 0}`); // survives the reload after each save
+  if (preview) history.replaceState(null, "", `#${view.slide}.${view.step}.${canvas ? 1 : 0}`);
   canvas?.setCurrent(view.slide);
   drawChrome();
   shown = view;
@@ -289,15 +311,29 @@ document.addEventListener("keydown", (e) => {
   else if (k === "o") toggleCanvas();
   else if (k === "?") toggle("help");
   else if (k === "f") toggleFullscreen();
-  else if (k === "n" && presenter) { showNotes = !showNotes; render(); }
-  else if (k === "l" && drives) toggleLaser();
+  else if (k === "n" && presenter) {
+    showNotes = !showNotes;
+    render();
+  } else if (k === "l" && drives) toggleLaser();
   else if (k === "c" && drives) send({ t: "confetti" });
   else if (k === "q" && presenter) toggle("qr");
   else return;
   e.preventDefault();
 });
 
-// Hide the bar while the mouse rests, so the projector shows only the slide.
+let touchStart: { x: number; y: number } | undefined;
+app.addEventListener("touchstart", (e) => (touchStart = { x: e.touches[0]!.clientX, y: e.touches[0]!.clientY }), {
+  passive: true,
+});
+app.addEventListener("touchend", (e) => {
+  if (!touchStart) return;
+  const dx = e.changedTouches[0]!.clientX - touchStart.x;
+  const dy = e.changedTouches[0]!.clientY - touchStart.y;
+  touchStart = undefined;
+  if (Math.abs(dx) < 50 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+  go(dx < 0 ? next(view) : prev(view));
+});
+
 let idle: ReturnType<typeof setTimeout>;
 document.addEventListener("mousemove", () => {
   document.body.classList.remove("idle");
@@ -305,7 +341,6 @@ document.addEventListener("mousemove", () => {
   idle = setTimeout(() => document.body.classList.add("idle"), 2500);
 });
 
-// The editor tells its preview which slide the cursor is on.
 if (preview) {
   addEventListener("message", (e: MessageEvent) => {
     if (e.origin !== location.origin) return;

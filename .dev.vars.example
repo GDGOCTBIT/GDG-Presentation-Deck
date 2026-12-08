@@ -1,6 +1,3 @@
-# Copy to .dev.vars for `bun run dev`. In production set these with `bunx wrangler secret put <NAME>`.
 PRESENTER_PASSWORD=change-me
-# Any long random string, e.g. `openssl rand -hex 32`. Changing it logs presenters out.
 SESSION_SECRET=
-# Fine-grained GitHub token: only GDGOCTBIT/GDG-Presentation-Deck, permission "Contents: Read and write".
 GITHUB_TOKEN=

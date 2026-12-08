@@ -1,7 +1,5 @@
-// Validate a deck the way the server will, and report what it contains.
-// Usage: bun run check <slug>   (reads decks/<slug>/deck.md)
 import { readdir } from "node:fs/promises";
-import { parseDeck } from "../src/deck";
+import { parseDeck, type Slide } from "../src/deck";
 import { ASSET_EXT, deckPath, validAsset, validSlug } from "../src/shared";
 
 const slug = process.argv[2] ?? "";
@@ -15,7 +13,7 @@ if (!(await file.exists())) {
   process.exit(1);
 }
 
-let slides;
+let slides: Slide[];
 try {
   slides = parseDeck(await file.text(), slug);
 } catch (err) {
@@ -31,7 +29,10 @@ for (const [i, s] of slides.entries()) {
   console.log(`${String(i + 1).padStart(3)}  col ${s.col} row ${s.row}  ${title}${extra ? `  [${extra}]` : ""}`);
   for (const [, src] of s.html.matchAll(/<(?:img|video)\b[^>]*?\bsrc="\/d\/[^/]+\/assets\/([^"]+)"/g)) {
     const name = decodeURIComponent(src!);
-    if (!validAsset(name) || !ASSET_EXT.test(name)) problems.push(`slide ${i + 1}: "${name}" is not an allowed asset name (letters, digits, . _ -; png jpg gif webp mp4 webm)`);
+    if (!validAsset(name) || !ASSET_EXT.test(name))
+      problems.push(
+        `slide ${i + 1}: "${name}" is not an allowed asset name (letters, digits, . _ -; png jpg gif webp mp4 webm)`,
+      );
     else if (!assets.has(name)) problems.push(`slide ${i + 1}: missing file decks/${slug}/assets/${name}`);
   }
 }

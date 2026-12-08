@@ -1,11 +1,10 @@
-import type { Slide } from "./deck";
 import { h, type Mounted } from "../widgets/types";
+import type { Slide } from "./deck";
 
 type Options = {
   deck: Slide[];
   titles: string[];
   current: number;
-  /** Draw one slide, fully stepped, into a host the size of the screen. */
   paint: (host: HTMLElement, slide: Slide) => Mounted | undefined;
   pick: (index: number) => void;
   close: () => void;
@@ -14,10 +13,6 @@ type Options = {
 const TILE = 420;
 const GAP = 56;
 
-/**
- * All slides as live thumbnails on a board: drag to pan, wheel or pinch to zoom, click to open.
- * Thumbnails are real slides rendered at screen size and scaled down, so they match what the room sees.
- */
 export function openCanvas(o: Options) {
   const tileH = TILE * (innerHeight / innerWidth);
   const scale = TILE / innerWidth;
@@ -28,9 +23,12 @@ export function openCanvas(o: Options) {
   o.deck.forEach((slide, i) => {
     const page = h("div", { className: "thumb-page", inert: true });
     page.style.transform = `scale(${scale})`;
-    const tile = h("div", { role: "button", tabIndex: 0, className: "tile", ariaLabel: `Open slide ${i + 1}: ${o.titles[i]}` },
+    const tile = h(
+      "div",
+      { role: "button", tabIndex: 0, className: "tile", ariaLabel: `Open slide ${i + 1}: ${o.titles[i]}` },
       h("div", { className: "thumb" }, page),
-      h("span", { className: "tile-label" }, h("b", {}, String(i + 1)), o.titles[i]!));
+      h("span", { className: "tile-label" }, h("b", {}, String(i + 1)), o.titles[i]!),
+    );
     tile.dataset.i = String(i);
     tile.style.left = `${slide.col * (TILE + GAP)}px`;
     tile.style.top = `${slide.row * (tileH + GAP + 30)}px`;
@@ -46,12 +44,18 @@ export function openCanvas(o: Options) {
   const boardW = cols * (TILE + GAP) - GAP;
   const boardH = rows * (tileH + GAP + 30) - GAP;
 
-  const root = h("div", { id: "canvas", role: "dialog", ariaLabel: "All slides" },
+  const root = h(
+    "div",
+    { id: "canvas", role: "dialog", ariaLabel: "All slides" },
     board,
-    h("div", { className: "canvas-bar" },
+    h(
+      "div",
+      { className: "canvas-bar" },
       h("span", { className: "canvas-hint" }, "Drag to move, scroll or pinch to zoom, click a slide to open it"),
       h("button", { type: "button", onclick: () => fit() }, "Fit"),
-      h("button", { type: "button", className: "primary", onclick: () => o.close() }, "Close")));
+      h("button", { type: "button", className: "primary", onclick: () => o.close() }, "Close"),
+    ),
+  );
   document.body.append(root);
 
   let x = 0;
@@ -72,12 +76,15 @@ export function openCanvas(o: Options) {
     apply();
   }
 
-  root.addEventListener("wheel", (e) => {
-    e.preventDefault();
-    zoomAt(e.clientX, e.clientY, z * Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0015))); // ctrl+wheel is a trackpad pinch
-  }, { passive: false });
+  root.addEventListener(
+    "wheel",
+    (e) => {
+      e.preventDefault();
+      zoomAt(e.clientX, e.clientY, z * Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0015)));
+    },
+    { passive: false },
+  );
 
-  // One pointer pans; two pointers pinch-zoom. A press that barely moves is a click.
   const pointers = new Map<number, { x: number; y: number }>();
   let moved = 0;
   let pinch = 0;
@@ -115,7 +122,6 @@ export function openCanvas(o: Options) {
   };
   root.addEventListener("pointerup", release);
   root.addEventListener("pointercancel", (e) => pointers.delete(e.pointerId));
-  // Keyboard users: Enter/Space on a focused tile opens it (pointer clicks are handled above).
   root.addEventListener("keydown", (e) => {
     const tile = (e.target as HTMLElement).closest<HTMLElement>(".tile");
     if (tile && (e.key === "Enter" || e.key === " ")) {
@@ -126,7 +132,7 @@ export function openCanvas(o: Options) {
   });
 
   function setCurrent(i: number) {
-    tiles.forEach((t, j) => t.classList.toggle("current", i === j));
+    for (const [j, t] of tiles.entries()) t.classList.toggle("current", i === j);
     const t = tiles[i]!;
     const r = t.getBoundingClientRect();
     if (r.left < 0 || r.top < 0 || r.right > innerWidth || r.bottom > innerHeight - 60) {
@@ -143,7 +149,7 @@ export function openCanvas(o: Options) {
   return {
     setCurrent,
     destroy() {
-      mounted.forEach((m) => m?.destroy?.());
+      for (const m of mounted) m?.destroy?.();
       root.remove();
     },
   };

@@ -1,11 +1,7 @@
-import { createTheme, CssBaseline, ThemeProvider } from "@mui/material";
+import { CssBaseline, createTheme, ThemeProvider } from "@mui/material";
 import type { ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 
-/**
- * GDG brand: Google's four colours, ink outlines, pill shapes, Google Sans.
- * Text-bearing colours use Google's accessible shades (#1A73E8, #D93025, #188038) rather than the logo hues.
- */
 const ink = "#1E1E1E";
 
 const theme = createTheme({
@@ -22,13 +18,19 @@ const theme = createTheme({
   shape: { borderRadius: 16 },
   typography: {
     fontFamily: '"Google Sans", system-ui, sans-serif',
-    h1: { fontWeight: 400 }, h2: { fontWeight: 400 }, h3: { fontWeight: 400 }, h4: { fontWeight: 400 },
+    h1: { fontWeight: 400 },
+    h2: { fontWeight: 400 },
+    h3: { fontWeight: 400 },
+    h4: { fontWeight: 400 },
     button: { textTransform: "none", fontWeight: 500, letterSpacing: 0 },
   },
   components: {
     MuiButton: {
       defaultProps: { disableElevation: true },
-      styleOverrides: { root: { borderRadius: 999, paddingInline: "1.1em" }, outlined: { borderWidth: 2, "&:hover": { borderWidth: 2 } } },
+      styleOverrides: {
+        root: { borderRadius: 999, paddingInline: "1.1em" },
+        outlined: { borderWidth: 2, "&:hover": { borderWidth: 2 } },
+      },
     },
     MuiCard: { styleOverrides: { root: { borderRadius: 24 } } },
     MuiPaper: { styleOverrides: { outlined: { borderWidth: 2, borderColor: ink } } },
@@ -48,7 +50,6 @@ export function Themed({ children }: { children: ReactNode }) {
   );
 }
 
-/** Renders into `el` inside the GDG theme. Call `render` again to update. */
 export function mount(el: Element) {
   const root = createRoot(el);
   return (node: ReactNode) => root.render(<Themed>{node}</Themed>);

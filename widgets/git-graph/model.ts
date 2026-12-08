@@ -1,4 +1,3 @@
-// Pure git-graph model: commands in, state out. No DOM, so it is unit-testable.
 export type Commit = { id: number; label: string; parents: number[]; lane: string };
 export type State = { commits: Commit[]; branches: Record<string, number>; head: string };
 
@@ -18,7 +17,10 @@ function ancestors(s: State, id: number): Set<number> {
 
 export function apply(prev: State, input: string): State {
   const s = structuredClone(prev);
-  const [verb, ...args] = input.trim().replace(/^git\s+/, "").split(/\s+/);
+  const [verb, ...args] = input
+    .trim()
+    .replace(/^git\s+/, "")
+    .split(/\s+/);
   const tip = s.branches[s.head] as number | undefined;
 
   const add = (label: (id: number) => string, parents: number[]) => {
@@ -59,7 +61,7 @@ export function apply(prev: State, input: string): State {
       if (tip === undefined) throw new Error("nothing to merge into");
       if (ancestors(s, tip).has(other)) return s;
       if (ancestors(s, other).has(tip)) {
-        s.branches[s.head] = other; // fast-forward
+        s.branches[s.head] = other;
         return s;
       }
       add((id) => `M${id}`, [tip, other]);
@@ -74,7 +76,6 @@ export function apply(prev: State, input: string): State {
       }
       const base = ancestors(s, onto);
       const mine = ancestors(s, tip);
-      // shortcut: merge commits are replayed as plain commits, upgrade if a deck needs it
       const replay = s.commits.filter((c) => mine.has(c.id) && !base.has(c.id));
       let parent = onto;
       for (const c of replay) {
@@ -93,8 +94,7 @@ export function apply(prev: State, input: string): State {
   }
 }
 
-export const stateAt = (commands: string[], step: number): State =>
-  commands.slice(0, step).reduce(apply, empty());
+export const stateAt = (commands: string[], step: number): State => commands.slice(0, step).reduce(apply, empty());
 
 export type Layout = {
   pos: Map<number, { x: number; y: number; lane: number }>;
@@ -121,7 +121,7 @@ export function layout(s: State, gap = 70): Layout {
   }
 
   const live = new Set<number>();
-  for (const id of Object.values(s.branches)) ancestors(s, id).forEach((i) => live.add(i));
+  for (const id of Object.values(s.branches)) for (const i of ancestors(s, id)) live.add(i);
   const ghosts = new Set(s.commits.filter((c) => !live.has(c.id)).map((c) => c.id));
   return { pos, ghosts, lanes: lanes.length, columns };
 }

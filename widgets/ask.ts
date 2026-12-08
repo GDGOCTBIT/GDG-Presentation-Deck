@@ -3,7 +3,6 @@ import { fields, h, type Widget } from "./types";
 type Cfg = { q: string };
 type Cloud = [word: string, count: number][];
 
-// Open question: everyone types a short answer, everyone sees a live word cloud.
 export const ask: Widget<Cfg> = {
   snippet: "```ask\nq: One word for how git feels right now?\n```\n",
 
@@ -40,7 +39,8 @@ export const ask: Widget<Cfg> = {
       update() {
         const words = (ctx.result() as Cloud | undefined) ?? [];
         const max = words[0]?.[1] ?? 1;
-        if (!words.length) return cloud.replaceChildren(h("p", { className: "muted" }, "Answers appear here as people send them."));
+        if (!words.length)
+          return cloud.replaceChildren(h("p", { className: "muted" }, "Answers appear here as people send them."));
         cloud.replaceChildren(
           ...words.map(([word, n], i) => {
             const span = h("span", { className: `word l${i % 6}`, title: `${n}` }, word);

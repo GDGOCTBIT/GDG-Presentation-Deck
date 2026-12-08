@@ -4,11 +4,15 @@
   "main": "worker/index.ts",
   "compatibility_date": "2026-11-01",
   "build": { "command": "bun run build", "watch_dir": ["src", "widgets"] },
-  // The Worker answers every request first; it hands static files to ASSETS itself.
-  "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": true, "html_handling": "none", "not_found_handling": "none" },
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "run_worker_first": true,
+    "html_handling": "none",
+    "not_found_handling": "none"
+  },
   "durable_objects": { "bindings": [{ "name": "ROOMS", "class_name": "Room" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Room"] }],
-  // Decks are read from and published to this repository. Secrets: PRESENTER_PASSWORD, SESSION_SECRET, GITHUB_TOKEN.
   "vars": { "GITHUB_REPO": "GDGOCTBIT/GDG-Presentation-Deck", "GITHUB_BRANCH": "main" },
   "observability": { "enabled": true }
 }

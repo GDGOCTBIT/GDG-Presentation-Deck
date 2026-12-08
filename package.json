@@ -9,9 +9,12 @@
     "types": "wrangler types",
     "test": "bun test",
     "check": "bun scripts/check.ts",
-    "typecheck": "tsc && tsc -p worker"
+    "typecheck": "tsc && tsc -p worker",
+    "lint": "biome check .",
+    "format": "biome check --write ."
   },
   "devDependencies": {
+    "@biomejs/biome": "^2.6.10",
     "@types/bun": "latest",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",

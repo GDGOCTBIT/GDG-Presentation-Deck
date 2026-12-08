@@ -8,7 +8,9 @@ export const poll: Widget<Cfg> = {
   parse(body) {
     const { field } = fields(body);
     const q = field("q");
-    const options = field("options")?.split("|").map((o) => o.trim());
+    const options = field("options")
+      ?.split("|")
+      .map((o) => o.trim());
     const answer = Number(field("answer"));
     if (!q || !options?.length || !Number.isInteger(answer) || !options[answer]) {
       throw new Error(`poll needs q:, options: a | b and answer: <index>, got:\n${body}`);
@@ -42,8 +44,15 @@ export const poll: Widget<Cfg> = {
           ...cfg.options.map((label, i) => {
             const bar = h("span", { className: "bar" });
             bar.style.width = `${reveal && total ? (c[i]! / total) * 100 : 0}%`;
-            const b = h("button", { type: "button", className: `opt${mine === i ? " mine" : ""}${reveal && i === cfg.answer ? " right" : ""}` },
-              bar, h("span", {}, label));
+            const b = h(
+              "button",
+              {
+                type: "button",
+                className: `opt${mine === i ? " mine" : ""}${reveal && i === cfg.answer ? " right" : ""}`,
+              },
+              bar,
+              h("span", {}, label),
+            );
             b.dataset.i = String(i);
             if (reveal) b.append(h("b", {}, String(c[i])));
             return b;

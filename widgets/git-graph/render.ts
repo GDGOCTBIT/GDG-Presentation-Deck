@@ -13,7 +13,6 @@ function layer(svg: SVGSVGElement, name: string) {
   return (svg.querySelector(`.${name}`) ?? svg.appendChild(svgEl("g", { class: name }))) as SVGGElement;
 }
 
-// Keyed update: existing nodes keep their element so CSS transitions animate the move.
 function upsert(parent: Element, key: string, make: () => SVGGElement): { g: SVGGElement; fresh: boolean } {
   const found = parent.querySelector<SVGGElement>(`[data-k="${CSS.escape(key)}"]`);
   if (found) return { g: found, fresh: false };
@@ -24,14 +23,12 @@ function upsert(parent: Element, key: string, make: () => SVGGElement): { g: SVG
 }
 
 export function renderGraph(host: HTMLElement, state: State) {
-  const svg = (host.querySelector("svg") ??
-    host.appendChild(svgEl("svg", { class: "gitgraph" }))) as SVGSVGElement;
+  const svg = (host.querySelector("svg") ?? host.appendChild(svgEl("svg", { class: "gitgraph" }))) as SVGSVGElement;
   const edges = layer(svg, "edges");
   const nodes = layer(svg, "nodes");
   const tags = layer(svg, "tags");
   const { pos, ghosts, lanes, columns } = layout(state);
 
-  // Minimum size keeps small graphs from being scaled up to fill the slide.
   const w = Math.max(columns * 70 + PAD, 720);
   const h = Math.max(lanes * 70 + PAD + 30, 300);
   svg.setAttribute("viewBox", `${-PAD} ${-PAD - 30} ${w} ${h}`);
@@ -51,7 +48,7 @@ export function renderGraph(host: HTMLElement, state: State) {
   }
 
   const ids = new Set(state.commits.map((c) => String(c.id)));
-  nodes.querySelectorAll<SVGGElement>("[data-k]").forEach((g) => ids.has(g.dataset.k!) || g.remove());
+  for (const g of nodes.querySelectorAll<SVGGElement>("[data-k]")) if (!ids.has(g.dataset.k!)) g.remove();
   for (const c of state.commits) {
     const { x, y, lane } = pos.get(c.id)!;
     const { g, fresh } = upsert(nodes, String(c.id), () => {
@@ -66,7 +63,7 @@ export function renderGraph(host: HTMLElement, state: State) {
   }
 
   const names = Object.keys(state.branches);
-  tags.querySelectorAll<SVGGElement>("[data-k]").forEach((g) => names.includes(g.dataset.k!) || g.remove());
+  for (const g of tags.querySelectorAll<SVGGElement>("[data-k]")) if (!names.includes(g.dataset.k!)) g.remove();
   const stacked = new Map<number, number>();
   for (const name of names) {
     const tipId = state.branches[name]!;

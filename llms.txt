@@ -359,5 +359,5 @@ label: Create a branch, commit, merge it into main
 ## Optional
 
 - `decks/feature-tour/deck.md` is a working deck that uses every feature above.
-- `widgets/scene.ts` (top comment) is the authoritative scene syntax; `widgets/*.ts` define every widget's `parse` rules.
+- `widgets/*.ts` define every widget's `parse` rules; this file documents them.
 - New widget types are added in code (`widgets/types.ts`, registered in `widgets/index.ts`), not in decks.

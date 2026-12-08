@@ -2,7 +2,6 @@ import { fields, type Widget } from "./types";
 
 type Cfg = { url: string; height: number };
 
-// Many sites refuse to be framed (X-Frame-Options); those show the browser's blocked page.
 export const embed: Widget<Cfg> = {
   snippet: "```embed\nurl: https://learngitbranching.js.org/?NODEMO\nheight: 60\n```\n",
 

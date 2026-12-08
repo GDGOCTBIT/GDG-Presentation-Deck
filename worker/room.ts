@@ -1,24 +1,17 @@
 import { DurableObject } from "cloudflare:workers";
+import { widgets } from "#widgets";
 import { parseDeck, type Slide } from "../src/deck";
 import { deckPath, REACTIONS, starterDeck, titleOf } from "../src/shared";
-import { widgets } from "#widgets";
-import { Conflict, GitHub } from "./github";
 import type { Env } from "./env";
+import { Conflict, GitHub } from "./github";
 
 type Live = { slide: number; step: number };
-/** Per-connection data, kept on the socket so it survives hibernation. */
 type Att = { presenter: boolean; sid: string; lastAct: number };
-/** `draft` is what everyone sees; `published` is what GitHub has at `sha`. */
 type Deck = { slug: string; draft: string; published: string; sha: string };
 
 const json = (data: unknown, status = 200) => Response.json(data, { status });
 const widgetOf = (s: Slide | undefined) => (s?.widget ? widgets[s.widget.type] : undefined);
 
-/**
- * One instance per deck (named by slug). Holds the audience's WebSockets, the live position,
- * answers, and the editing draft. All of it is in Durable Object storage, so a restart or a
- * redeploy keeps the room as it was. GitHub is only touched to load the deck and to publish.
- */
 export class Room extends DurableObject<Env> {
   private deck: Deck | undefined;
   private slides: Slide[] = [];
@@ -43,7 +36,6 @@ export class Room extends DurableObject<Env> {
     return new GitHub(this.env);
   }
 
-  /** Loads the deck from GitHub on first use; later, picks up commits made outside the editor. */
   private async load(slug: string): Promise<boolean> {
     const stale = Date.now() - this.checkedAt > 60_000;
     if (this.deck && !(stale && this.deck.draft === this.deck.published)) return true;
@@ -52,7 +44,7 @@ export class Room extends DurableObject<Env> {
     try {
       file = await this.github.readText(deckPath(slug));
     } catch (err) {
-      if (this.deck) return true; // GitHub unreachable or rate limited: keep serving the copy we have
+      if (this.deck) return true;
       throw err;
     }
     if (!file) return !!this.deck;
@@ -86,7 +78,6 @@ export class Room extends DurableObject<Env> {
     }
 
     if (op === "delete") {
-      // The files are already gone from GitHub; forget the room so a new deck with this slug starts clean.
       for (const ws of this.sockets()) ws.close(1000, "deck deleted");
       await this.ctx.storage.deleteAll();
       this.deck = undefined;
@@ -116,7 +107,7 @@ export class Room extends DurableObject<Env> {
         try {
           await this.setDeck({ ...deck, draft: await req.text() });
         } catch (err) {
-          return new Response((err as Error).message, { status: 400 }); // keep the last good draft
+          return new Response((err as Error).message, { status: 400 });
         }
         this.broadcast({ t: "reload" });
         return json({ unpublished: this.deck!.draft !== this.deck!.published });
@@ -127,18 +118,18 @@ export class Room extends DurableObject<Env> {
           await this.setDeck({ ...deck, published: deck.draft, sha });
         } catch (err) {
           if (!(err instanceof Conflict)) throw err;
-          // Remember GitHub's newer version, so a second Publish replaces it on purpose.
           const latest = await this.github.readText(deckPath(slug));
           if (latest) await this.setDeck({ ...deck, published: latest.text, sha: latest.sha });
-          return new Response("Someone changed this deck on GitHub since you opened it. Publish again to replace their version with yours.", { status: 409 });
+          return new Response(
+            "Someone changed this deck on GitHub since you opened it. Publish again to replace their version with yours.",
+            { status: 409 },
+          );
         }
         return json({ unpublished: false });
       }
     }
     return new Response("not found", { status: 404 });
   }
-
-  // ---------- live room ----------
 
   private sockets() {
     return this.ctx.getWebSockets();
@@ -154,7 +145,6 @@ export class Room extends DurableObject<Env> {
     this.slides.forEach((s, i) => {
       const w = widgetOf(s);
       if (!w?.tally) return;
-      // shortcut: answers are keyed by slide index, so reordering slides misaligns old answers; key by id if that matters
       const given = Object.values(this.answers[i] ?? {}).filter((v) => w.accept?.(s.widget!.cfg, v));
       results[i] = w.tally(s.widget!.cfg, given);
     });
@@ -165,7 +155,6 @@ export class Room extends DurableObject<Env> {
     this.broadcast(this.snapshot(online));
   }
 
-  /** Viewer actions that reach everyone are capped at about 4 a second per connection. */
   private tooFast(ws: WebSocket, att: Att) {
     const now = Date.now();
     if (now - att.lastAct < 250) return true;
@@ -188,7 +177,10 @@ export class Room extends DurableObject<Env> {
     }
     if (m.t === "pointer" && att.presenter) {
       const ok = (v: unknown) => typeof v === "number" && v >= 0 && v <= 1;
-      return this.broadcast(ok(m.x) && ok(m.y) ? { t: "pointer", x: m.x, y: m.y } : { t: "pointer", x: null, y: null }, ws);
+      return this.broadcast(
+        ok(m.x) && ok(m.y) ? { t: "pointer", x: m.x, y: m.y } : { t: "pointer", x: null, y: null },
+        ws,
+      );
     }
     if (m.t === "confetti" && att.presenter) return this.broadcast({ t: "confetti" });
 
@@ -202,14 +194,14 @@ export class Room extends DurableObject<Env> {
       this.live = { slide: slide as number, step: step as number };
       await this.ctx.storage.put({ live: this.live, enteredAt: this.enteredAt });
     } else if (m.t === "answer" && widgetOf(s)?.accept?.(s.widget!.cfg, value) && !this.tooFast(ws, att)) {
-      (this.answers[slide as number] ??= {})[att.sid] = value;
+      this.answers[slide as number] ??= {};
+      this.answers[slide as number]![att.sid] = value;
       await this.ctx.storage.put("answers", this.answers);
     } else return;
 
     this.publishState();
   }
 
-  // The runtime already answers the client's close frame (current compatibility date), so no ws.close() here.
   async webSocketClose(ws: WebSocket) {
     this.publishState(this.sockets().filter((w) => w !== ws && w.readyState === WebSocket.OPEN).length);
   }

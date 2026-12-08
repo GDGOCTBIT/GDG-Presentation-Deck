@@ -3,7 +3,10 @@ import { parseDeck } from "./deck";
 import { validAsset, validSlug } from "./shared";
 
 test("steps, media and widgets", () => {
-  const slides = parseDeck("# A\n\n- one {step}\n- two {step}\n\n![](meme.gif)\n\n![](clip.mp4)\n---\n```poll\nq: Q?\noptions: a | b\nanswer: 0\n```", "demo");
+  const slides = parseDeck(
+    "# A\n\n- one {step}\n- two {step}\n\n![](meme.gif)\n\n![](clip.mp4)\n---\n```poll\nq: Q?\noptions: a | b\nanswer: 0\n```",
+    "demo",
+  );
   expect(slides[0]!.frags).toBe(2);
   expect(slides[0]!.html).toContain('src="/d/demo/assets/meme.gif"');
   expect(slides[0]!.html).toContain("<video");
@@ -37,5 +40,11 @@ test("columns keep the heading on top and step kinds are kept", () => {
 
 test("--- starts a column and -- stacks slides below, listed column by column", () => {
   const slides = parseDeck("# A\n---\n## B\n--\n## B2\n--\n## B3\n---\n## C", "x");
-  expect(slides.map((s) => [s.col, s.row])).toEqual([[0, 0], [1, 0], [1, 1], [1, 2], [2, 0]]);
+  expect(slides.map((s) => [s.col, s.row])).toEqual([
+    [0, 0],
+    [1, 0],
+    [1, 1],
+    [1, 2],
+    [2, 0],
+  ]);
 });

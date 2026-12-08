@@ -20,7 +20,7 @@ test("scene steps fold in order", () => {
   const s2 = stateAt(cfg, 2);
   expect(s2.items.b!.label).toBe("done, really");
   expect(s2.items.a!.color).toBe(3);
-  expect(stateAt(cfg, 0).items.a!.x).toBe(100); // the start state is never mutated
+  expect(stateAt(cfg, 0).items.a!.x).toBe(100);
 });
 
 test("scene rejects typos at save time", () => {
@@ -33,11 +33,17 @@ test("walkthrough ranges and terminal blocks", () => {
   expect(walkthrough.parse("focus: 1-2 | 3\na\nb\nc").focus).toEqual([[[1, 2]], [[3, 3]]]);
   expect(() => walkthrough.parse("focus: 4\na")).toThrow("bad line range");
   const t = terminal.parse("$ git status\nOn branch main\nclean\n$ ls");
-  expect(t.blocks).toEqual([{ cmd: "git status", out: "On branch main\nclean" }, { cmd: "ls", out: "" }]);
+  expect(t.blocks).toEqual([
+    { cmd: "git status", out: "On branch main\nclean" },
+    { cmd: "ls", out: "" },
+  ]);
 });
 
 test("ask tallies words case-insensitively and rejects junk", () => {
-  expect(ask.tally!({ q: "" }, ["Scary", "scary ", "fun"])).toEqual([["scary", 2], ["fun", 1]]);
+  expect(ask.tally!({ q: "" }, ["Scary", "scary ", "fun"])).toEqual([
+    ["scary", 2],
+    ["fun", 1],
+  ]);
   expect(ask.accept!({ q: "" }, "x".repeat(41))).toBe(false);
   expect(ask.accept!({ q: "" }, 5)).toBe(false);
 });
