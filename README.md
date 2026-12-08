@@ -56,13 +56,17 @@ Write `widgets/<name>.ts` implementing `Widget` (`widgets/types.ts`) and registe
 
 Edit decks before the workshop: every save reloads connected viewers.
 
+## Look and feel
+
+The app follows the GDG On Campus brand: Google's four colours, their pastels as slide backgrounds (each column takes the next one), ink outlines, pill shapes and Google Sans. The library, editor and player controls are [MUI](https://mui.com/) with Material Icons; the theme is in `src/ui/mui.tsx`, the slide styles in `public/style.css`, and the chapter name in the logo is `CHAPTER` in `src/ui/Logo.tsx`.
+
 ## How it is built
 
 - `worker/index.ts` handles requests: login (an HMAC-signed cookie), pages, the deck library and media, and forwards each deck's traffic to its room.
 - `worker/room.ts` is a Durable Object per deck: WebSockets (with hibernation), live position, answers and the editing draft, all in Durable Object storage, so restarts and redeploys keep the room.
 - `worker/github.ts` reads and commits files with the GitHub Contents API. A commit made on GitHub directly is picked up within a minute, unless the deck has an unpublished draft. Publishing over a newer GitHub version asks you to publish a second time.
 - Media is committed to `decks/<slug>/assets/` and served by the Worker through Cloudflare's cache.
-- `src/` and `widgets/` are shared by the browser and the Worker; `bun run build` bundles the browser code into `public/`.
+- `src/` and `widgets/` are shared by the browser and the Worker; `bun run build` bundles the browser code (React and MUI included) into `public/`.
 
 ## Deploying to Cloudflare
 

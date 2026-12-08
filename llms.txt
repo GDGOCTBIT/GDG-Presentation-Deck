@@ -86,7 +86,7 @@ arrow  ID FROM TO ["label"] [hidden]            FROM and TO must be shapes decla
 // a line starting with // is a comment
 ```
 
-`W` is a percent of stage width and `H` a percent of stage height. Colours: `l0` blue (box default), `l1` coral, `l2` mint (chip default), `l3` violet (circle default), `l4` pink, `l5` cyan.
+`W` is a percent of stage width and `H` a percent of stage height. Colours: `l0` Google blue (box default), `l1` red, `l2` green (chip default), `l3` purple (circle default), `l4` pink, `l5` cyan. Every shape gets the GDG ink outline.
 
 Actions in `step:` lines. Actions marked "ID…" take several IDs separated by spaces. Arrows respond to `show`, `hide`, `glow`, `unglow`, `dim`, `undim` and `label`; the rest apply to shapes only.
 
@@ -215,7 +215,7 @@ Goal: the same content and order, rebuilt so it plays well live. Don't paste scr
 | Speaker notes | `???` followed by the notes. |
 | A "questions?" or quiz slide | `poll` or `ask`. |
 | An exercise slide | Instructions, then a `timer`. |
-| Transitions, themes, fonts, colours, slide numbers, footers, logos | Drop them. The player supplies the theme, transitions and progress. |
+| Transitions, themes, fonts, colours, slide numbers, footers, logos | Drop them. The player supplies the GDG On Campus look (each column gets the next brand colour), the logo, transitions and progress. |
 
 ### Extracting with python-pptx
 
