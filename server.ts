@@ -1,6 +1,7 @@
 import { createHmac, randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
 import { basename } from "node:path";
 import { parseDeck, type Slide } from "./src/deck";
+import { REACTIONS } from "./src/shared";
 import { ASSET_EXT, assetFile, createDeck, deckFile, listDecks, validAsset, validSlug } from "./src/decks";
 
 const PASSWORD = process.env.PRESENTER_PASSWORD;
@@ -19,7 +20,13 @@ if (!built.success) throw new AggregateError(built.logs, "client build failed");
 const bundles = new Map(await Promise.all(built.outputs.map(async (o) => [basename(o.path), await o.text()] as const)));
 
 // One room per deck. In memory: live position and votes reset on restart.
-type Room = { slug: string; slides: Slide[]; live: { slide: number; step: number }; votes: Map<number, Map<string, number>> };
+type Room = {
+  slug: string;
+  slides: Slide[];
+  live: { slide: number; step: number };
+  votes: Map<number, Map<string, number>>;
+  online: number;
+};
 const rooms = new Map<string, Room>();
 
 async function getRoom(slug: string) {
@@ -28,7 +35,7 @@ async function getRoom(slug: string) {
   if (known) return known;
   const file = Bun.file(deckFile(slug));
   if (!(await file.exists())) return;
-  const room: Room = { slug, slides: parseDeck(await file.text(), slug), live: { slide: 0, step: 0 }, votes: new Map() };
+  const room: Room = { slug, slides: parseDeck(await file.text(), slug), live: { slide: 0, step: 0 }, votes: new Map(), online: 0 };
   rooms.set(slug, room);
   return room;
 }
@@ -42,7 +49,7 @@ function snapshot(room: Room) {
     room.votes.get(i)?.forEach((opt) => opt < c.length && c[opt]!++);
     counts[i] = c;
   });
-  return JSON.stringify({ t: "state", ...room.live, counts });
+  return JSON.stringify({ t: "state", ...room.live, counts, online: room.online });
 }
 
 const cookie = (req: Request, name: string) =>
@@ -53,7 +60,7 @@ const isPresenter = (req: Request) => {
 };
 const forbidden = () => new Response("presenter only", { status: 403 });
 
-type Data = { slug: string; presenter: boolean; sid: string };
+type Data = { slug: string; presenter: boolean; sid: string; lastReact: number };
 
 const server = Bun.serve<Data>({
   port: Number(process.env.PORT ?? 3000),
@@ -91,7 +98,7 @@ const server = Bun.serve<Data>({
     if (pathname === "/ws") {
       const room = await getRoom(url.searchParams.get("deck") ?? "");
       if (!room) return new Response("no such deck", { status: 404 });
-      return srv.upgrade(req, { data: { slug: room.slug, presenter, sid }, headers }) ? undefined : new Response("expected websocket", { status: 400 });
+      return srv.upgrade(req, { data: { slug: room.slug, presenter, sid, lastReact: 0 }, headers }) ? undefined : new Response("expected websocket", { status: 400 });
     }
 
     const m = /^\/d\/([^/]+)(?:\/(.*))?$/.exec(pathname);
@@ -101,7 +108,7 @@ const server = Bun.serve<Data>({
     const sub = m[2] ?? "";
 
     if (sub === "") return new Response(Bun.file("public/index.html"), { headers });
-    if (sub === "deck.json") return Response.json(room.slides);
+    if (sub === "deck.json") return Response.json(presenter ? room.slides : room.slides.map(({ notes: _, ...s }) => s));
 
     const asset = /^assets\/([^/]+)$/.exec(sub)?.[1];
     if (asset) {
@@ -141,8 +148,15 @@ const server = Bun.serve<Data>({
   },
   websocket: {
     open(ws) {
-      ws.subscribe(`deck:${ws.data.slug}`);
-      ws.send(snapshot(rooms.get(ws.data.slug)!));
+      const room = rooms.get(ws.data.slug)!;
+      room.online++;
+      ws.subscribe(`deck:${room.slug}`);
+      server.publish(`deck:${room.slug}`, snapshot(room));
+    },
+    close(ws) {
+      const room = rooms.get(ws.data.slug)!;
+      room.online--;
+      server.publish(`deck:${room.slug}`, snapshot(room));
     },
     message(ws, raw) {
       const room = rooms.get(ws.data.slug)!;
@@ -150,6 +164,14 @@ const server = Bun.serve<Data>({
       try {
         m = JSON.parse(String(raw));
       } catch {
+        return;
+      }
+      if (m.t === "react") {
+        const { emoji } = m as { emoji?: unknown };
+        const now = Date.now();
+        if (typeof emoji !== "string" || !REACTIONS.includes(emoji) || now - ws.data.lastReact < 250) return;
+        ws.data.lastReact = now;
+        server.publish(`deck:${room.slug}`, JSON.stringify({ t: "react", emoji }));
         return;
       }
       const { slide, step, option } = m;

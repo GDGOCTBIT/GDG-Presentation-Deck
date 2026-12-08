@@ -1,4 +1,5 @@
 import { widgets } from "../widgets";
+import { themeButton } from "./theme";
 
 const slug = location.pathname.split("/")[2]!;
 const bar = document.querySelector<HTMLElement>("#bar")!;
@@ -8,7 +9,7 @@ const frame = document.querySelector<HTMLIFrameElement>("#preview")!;
 area.value = await (await fetch(`/d/${slug}/raw`)).text();
 frame.src = `/d/${slug}?preview`;
 
-const status = Object.assign(document.createElement("span"), { className: "status" });
+const status = Object.assign(document.createElement("span"), { className: "status", role: "status" });
 
 function insert(text: string) {
   area.setRangeText(text, area.selectionStart, area.selectionEnd, "end");
@@ -56,12 +57,37 @@ const button = (text: string, onclick: () => void) =>
 const picker = Object.assign(document.createElement("input"), { type: "file", accept: "image/*,video/mp4,video/webm", multiple: true });
 picker.onchange = () => upload([...(picker.files ?? [])]);
 
+const link = (text: string, href: string) => Object.assign(document.createElement("a"), { href, textContent: text, className: "btn" });
+const group = (...kids: Node[]) => {
+  const g = Object.assign(document.createElement("div"), { className: "group" });
+  g.append(...kids);
+  return g;
+};
+
 bar.append(
-  Object.assign(document.createElement("a"), { href: "/", textContent: "← Library" }),
-  Object.assign(document.createElement("a"), { href: `/d/${slug}`, textContent: "Open deck" }),
-  button("+ Slide", () => insert("\n\n---\n\n## Title\n\n")),
-  button("+ Step", () => insert(" {step}")),
-  button("+ Image / video", () => picker.click()),
-  ...Object.entries(widgets).map(([name, w]) => button(`+ ${name}`, () => insert(`\n${w.snippet}`))),
+  group(link("Decks", "/"), link("Present", `/d/${slug}`)),
+  group(
+    button("Slide", () => insert("\n\n---\n\n## Title\n\n")),
+    button("Reveal step", () => insert(" {step}")),
+    button("Notes", () => insert("\n???\nWhat to say on this slide.\n")),
+    button("Image or video", () => picker.click()),
+    ...Object.entries(widgets).map(([name, w]) => button(name, () => insert(`\n${w.snippet}`))),
+  ),
   status,
+  themeButton(),
 );
+
+// Keep the preview on the slide being edited. Mirrors parseDeck: slides split on "---" lines, empty ones dropped.
+let lastSlide = -1;
+function follow() {
+  const before = area.value.slice(0, area.selectionStart).split(/^---$/m);
+  const slide = before.slice(0, -1).filter((s) => s.trim()).length;
+  if (slide === lastSlide) return;
+  lastSlide = slide;
+  frame.contentWindow?.postMessage({ slide }, location.origin);
+}
+for (const ev of ["click", "keyup", "focus"]) area.addEventListener(ev, follow);
+frame.addEventListener("load", () => {
+  lastSlide = -1;
+  follow();
+});

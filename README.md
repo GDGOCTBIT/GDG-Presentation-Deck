@@ -13,7 +13,9 @@ bun test
 
 - `/` is the presenter library: log in, see every deck, create one, copy its viewer link.
 - `/d/<slug>` is the deck. Viewers open this link and follow live (arrow keys leave the feed, **Back to live** rejoins). Only a logged-in presenter drives the room.
-- `/d/<slug>/edit` is the editor: Markdown on the left, live preview on the right, autosave. Drop or paste images, GIFs and mp4/webm onto the text to upload them.
+- `/d/<slug>/edit` is the editor: Markdown on the left, live preview on the right that follows your cursor, autosave. Drop or paste images, GIFs and mp4/webm onto the text to upload them.
+- Everyone can send reactions; they float up on every screen. The bar shows how many people are watching and hides itself when the mouse rests.
+- Keys: `→`/`Space` next, `←` back, `F` fullscreen, `T` light/dark theme, `N` speaker notes (presenter).
 
 ## A deck is a folder
 
@@ -24,6 +26,7 @@ decks/<slug>/assets/      uploaded media; reference by bare name: ![](meme.gif)
 
 - `- text {step}` reveals that line on the next press (works on images too).
 - A `.mp4`/`.webm` in image syntax becomes a looping video.
+- A line of `???` starts the slide's speaker notes. Only the presenter receives them.
 - Fenced widgets: `git-graph` (script of git commands, optional `sandbox: true`) and `poll`.
 
 ## Adding a widget

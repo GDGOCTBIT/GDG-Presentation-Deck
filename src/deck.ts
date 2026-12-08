@@ -6,6 +6,8 @@ export type Slide = {
   /** Reveal-on-next-press elements marked with {step}; they come before the widget's own steps. */
   frags: number;
   steps: number;
+  /** Speaker notes: everything after a `???` line. Only sent to the presenter. */
+  notes?: string;
 };
 
 const FENCE = new RegExp("```(" + Object.keys(widgets).join("|") + ")\\n([\\s\\S]*?)```");
@@ -25,13 +27,20 @@ export function parseDeck(md: string, slug: string): Slide[] {
     .split(/^---$/m)
     .map((s) => s.trim())
     .filter(Boolean)
-    .map((src) => {
+    .map((slide) => {
+      const [src = "", notes] = slide.split(/^\?\?\?$/m);
       const m = FENCE.exec(src);
       const widget = m ? { type: m[1]!, cfg: widgets[m[1]!]!.parse(m[2]!) } : undefined;
       const text = m ? src.replace(FENCE, "") : src;
       const frags = text.match(/\{step\}/g)?.length ?? 0;
       const html = media(Bun.markdown.html(text.replace(/[ \t]*\{step\}/g, MARKER)), slug);
-      return { html, widget, frags, steps: frags + (widget ? widgets[widget.type]!.steps(widget.cfg) : 0) };
+      return {
+        html,
+        widget,
+        frags,
+        steps: frags + (widget ? widgets[widget.type]!.steps(widget.cfg) : 0),
+        notes: notes?.trim() ? Bun.markdown.html(notes) : undefined,
+      };
     });
   if (!slides.length) throw new Error("deck has no slides");
   return slides;

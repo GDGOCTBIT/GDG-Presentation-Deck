@@ -20,3 +20,9 @@ test("slugs and asset names cannot escape their folder", () => {
   for (const bad of ["../x", "a/b", ".", "", "A"]) expect(validSlug(bad)).toBe(false);
   for (const bad of ["../x", "a/b", "..", ".env"]) expect(validAsset(bad)).toBe(false);
 });
+
+test("speaker notes are split off the slide", () => {
+  const [slide] = parseDeck("# Title\n\nShown\n\n???\nSay hello first", "x");
+  expect(slide!.html).not.toContain("hello");
+  expect(slide!.notes).toContain("Say hello first");
+});

@@ -4,6 +4,9 @@ A workshop on branching, merging, rebasing and stacked PRs.
 
 Press **→** to step through. Every diagram is live.
 
+???
+Welcome everyone. Ask who has used git before, then open the viewer link on the projector.
+
 ---
 
 ## A commit is a snapshot
