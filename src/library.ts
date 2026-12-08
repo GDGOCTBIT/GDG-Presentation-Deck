@@ -59,4 +59,5 @@ function library(decks: { slug: string; title: string }[]) {
 
 const res = await fetch("/api/decks");
 if (res.ok) library(await res.json());
-else loginForm();
+else if (res.status === 403) loginForm();
+else document.body.append(Object.assign(document.createElement("p"), { className: "err", textContent: `Could not load decks: ${await res.text()}` }));
