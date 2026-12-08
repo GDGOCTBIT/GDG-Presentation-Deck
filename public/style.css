@@ -1,0 +1,48 @@
+:root {
+  --ink: #1b1b1f;
+  --muted: #6b6b76;
+  --paper: #fbfaf7;
+  --accent: #d6451f;
+  --l0: #2f6fdb; --l1: #d6451f; --l2: #1f9d6b; --l3: #a24bd6; --l4: #d69a1f; --l5: #1fa3b5;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 22px/1.5 system-ui, sans-serif; }
+main { min-height: 100vh; display: grid; place-items: center; padding: 4vh 6vw 10vh; }
+.slide { width: min(1100px, 100%); }
+.slide h1 { font-size: 3.2rem; margin: 0 0 .4em; line-height: 1.1; }
+.slide h2 { font-size: 2.2rem; margin: 0 0 .5em; }
+.slide ul { padding-left: 1.2em; }
+.slide code, .caption { font: 0.9em ui-monospace, monospace; background: #0001; padding: .1em .4em; border-radius: 4px; }
+#widget { margin-top: 1.2rem; }
+
+.gitgraph { width: 100%; max-height: 46vh; display: block; }
+.edge { fill: none; stroke: var(--muted); stroke-width: 3; transition: opacity .4s; }
+.edge.ghost, .node.ghost { opacity: .25; }
+.node { transition: transform .6s ease, opacity .5s; }
+.node.enter { opacity: 0; }
+.node circle { fill: var(--l0); stroke: var(--paper); stroke-width: 3; }
+.node text { fill: #fff; font: 600 12px ui-monospace, monospace; }
+.lane0 circle { fill: var(--l0); } .lane1 circle { fill: var(--l1); } .lane2 circle { fill: var(--l2); }
+.lane3 circle { fill: var(--l3); } .lane4 circle { fill: var(--l4); } .lane5 circle { fill: var(--l5); }
+.tag { transition: transform .6s ease; }
+.tag rect { fill: #0002; }
+.tag.head rect { fill: var(--ink); }
+.tag text { font: 600 13px ui-monospace, monospace; fill: var(--ink); }
+.tag.head text { fill: #fff; }
+.caption { display: inline-block; min-height: 1.6em; margin-top: .5rem; }
+.caption.err { color: var(--accent); }
+form.sandbox { margin-top: .5rem; }
+form.sandbox input { font: inherit; padding: .3em .6em; width: 22em; max-width: 100%; }
+
+.opts { display: grid; gap: .6rem; margin-top: 1rem; }
+.opt { position: relative; overflow: hidden; display: flex; justify-content: space-between; text-align: left;
+  font: inherit; padding: .6em 1em; border: 2px solid var(--ink); background: transparent; cursor: pointer; }
+.opt .bar { position: absolute; inset: 0 auto 0 0; background: #2f6fdb33; transition: width .4s; }
+.opt span, .opt b { position: relative; }
+.opt.mine { border-color: var(--l0); }
+.opt.right { border-color: var(--l2); background: #1f9d6b22; }
+
+#hud { position: fixed; inset: auto 0 0 0; display: flex; gap: 1rem; justify-content: flex-end; align-items: center;
+  padding: .6rem 1.2rem; font-size: 14px; color: var(--muted); }
+#hud button { font: inherit; border: 1px solid currentColor; background: none; color: inherit; padding: .2em .8em; cursor: pointer; }
+#hud .live { color: var(--accent); }
