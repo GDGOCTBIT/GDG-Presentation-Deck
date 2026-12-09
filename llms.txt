@@ -29,7 +29,7 @@ Four line markers are structural. Each must be alone on its own line, with no sp
 | `\|\|\|` | Split the current slide into side-by-side columns. If the slide starts with a heading, it stays above the columns. |
 | `???` | Everything after it on this slide is speaker notes. Only the presenter receives them. |
 
-A deck that only uses `---` is a plain row of slides. The audience moves with ← → between columns and ↑ ↓ within one, and Space walks every slide in order: down each column, then on to the next column. Use `--` for optional detail, examples or exercises under a main slide.
+A deck that only uses `---` is a plain row of slides. Space and → walk every slide in order (down each column, then on to the next column), ← goes back, and ↑ ↓ move within a column. Use `--` for optional detail, examples or exercises under a main slide.
 
 These markers apply everywhere, including inside code blocks. A code sample that contains a line that is exactly `---` or `--` (YAML front matter, SQL comments) will be split into separate slides. Change such lines (for example `-- comment` with text after it is fine; YAML `---` can be dropped).
 

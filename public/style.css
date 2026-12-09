@@ -281,33 +281,62 @@ main#app,
 .frag[data-anim="zoom"] {
   transform-origin: left center;
 }
-.frag[data-anim="mark"] {
+.frag > .ink {
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  transition: background-size 0.6s ease-out;
+}
+.frag[data-anim="mark"] > .ink {
   background: linear-gradient(var(--now), var(--now)) no-repeat 0 88% / 0% 38%;
 }
-.frag.on[data-anim="mark"] {
+.frag.on[data-anim="mark"] > .ink {
   background-size: 100% 38%;
 }
-.frag[data-anim="strike"] {
+.frag[data-anim="strike"] > .ink {
   background: linear-gradient(var(--red), var(--red)) no-repeat 0 55% / 0% 4px;
 }
-.frag.on[data-anim="strike"] {
+.frag.on[data-anim="strike"] > .ink {
   background-size: 100% 4px;
-  color: var(--muted);
 }
-li.frag[data-anim="mark"],
-li.frag[data-anim="strike"] {
-  width: fit-content;
+.frag.on[data-anim="strike"] {
+  color: var(--muted);
 }
 
 .cols {
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: minmax(0, 1fr);
-  gap: 3rem;
-  align-items: start;
+  gap: 2rem;
+  align-items: stretch;
+}
+/* Columns are equal-height cards, so uneven content doesn't leave one side hanging. */
+.cols > div {
+  padding: 1.4rem 1.6rem;
+  border: 2px solid var(--ink);
+  border-radius: 24px;
+  background: var(--surface);
+}
+/* Text beside a lone image stays plain and is centred against it: a card would just frame empty space. */
+.cols:has(> div > p:only-child > :is(img, video):only-child) > div {
+  align-self: center;
+  padding: 0;
+  border: 0;
+  background: none;
 }
 .cols > div > :first-child {
   margin-top: 0;
+}
+.cols > div > :last-child {
+  margin-bottom: 0;
+}
+/* A card that opens with an image (the friend cards) centres its content under it. */
+.cols > div:has(> p:first-child > img:only-child) {
+  text-align: center;
+}
+.cols > div:not(:has(> p:only-child)) > p:first-child > img:only-child {
+  height: 10rem;
+  width: auto;
+  margin-inline: auto;
 }
 @media (max-width: 700px) {
   .cols {

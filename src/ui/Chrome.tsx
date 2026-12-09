@@ -124,8 +124,8 @@ const Counter = ({ slide, total }: { slide: number; total: number }) => (
 );
 
 const KEYS: [string, string][] = [
-  ["Space", "Next, in order"],
-  ["← →", "Previous or next column"],
+  ["Space →", "Next, in order"],
+  ["←", "Previous"],
   ["↑ ↓", "Up or down a column"],
   ["O", "All slides on a canvas"],
   ["F", "Fullscreen"],

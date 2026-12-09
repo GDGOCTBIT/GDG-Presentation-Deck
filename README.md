@@ -73,7 +73,7 @@ Local development reads and commits decks on GitHub with the token in `.dev.vars
 | `/d/<slug>`      | The deck. Share this link; only a logged-in presenter drives the room                            |
 | `/d/<slug>/edit` | The editor. Drafts save within a second and reach viewers at once; **Publish** commits to GitHub |
 
-**Everyone:** <kbd>Space</kbd> next · <kbd>←</kbd> <kbd>→</kbd> columns · <kbd>↑</kbd> <kbd>↓</kbd> within a column · <kbd>O</kbd> canvas · <kbd>F</kbd> fullscreen · <kbd>?</kbd> shortcuts · swipe on phones<br>
+**Everyone:** <kbd>Space</kbd> <kbd>→</kbd> next · <kbd>←</kbd> previous · <kbd>↑</kbd> <kbd>↓</kbd> within a column · <kbd>O</kbd> canvas · <kbd>F</kbd> fullscreen · <kbd>?</kbd> shortcuts · swipe on phones<br>
 **Presenter:** <kbd>N</kbd> notes · <kbd>L</kbd> laser · <kbd>C</kbd> confetti · <kbd>Q</kbd> join QR code
 
 The QR code shows the address the presenter's browser uses, so present from the public address, not `localhost`.
