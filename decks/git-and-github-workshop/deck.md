@@ -1,4 +1,4 @@
-# Git And GitHub Workshop
+# Git And GitHub Workshop 
 
 Stop emailing `final_v2_REAL.zip`
 
@@ -150,7 +150,7 @@ Think of it as a **save-history** for your project, every save point is called a
 
 ## The very first commit
 
-2005: Linux lost its version control tool, so Linus Torvalds, who created Linux, wrote his own. {step}
+2005: Linux lost its version control tool (BitKeeper), so Linus Torvalds, who created Linux, wrote his own. {step}
 
 ```terminal
 title: ~/git
