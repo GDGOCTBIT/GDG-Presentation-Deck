@@ -157,7 +157,7 @@ $ git push -u origin fix-typo
 
 ### poll: multiple choice
 
-Options are separated by `|`, so option text cannot contain `|`. `answer:` is the 0-based index of the correct option. The audience sees live counts and the right answer after voting.
+Options are separated by `|`, so option text cannot contain `|`. `answer:` is the 0-based index of the correct option. Each voter's pick shows in blue with live counts; the presenter's next key press on the slide reveals the right answer and closes voting (the poll counts as one step).
 
 ```poll
 q: Which command creates a branch and switches to it?
