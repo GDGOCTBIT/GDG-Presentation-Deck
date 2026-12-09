@@ -45,7 +45,13 @@ export function apply(prev: State, input: string): State {
       add((id) => `C${id}`, tip === undefined ? [] : [tip]);
       return s;
     case "branch":
-      create(args[0]);
+      if (args[0] !== "-d") {
+        create(args[0]);
+        return s;
+      }
+      need(args[1]);
+      if (args[1] === s.head) throw new Error(`can't delete '${args[1]}': you're on it`);
+      delete s.branches[args[1]!];
       return s;
     case "checkout":
       if (args[0] === "-b") {
@@ -57,10 +63,12 @@ export function apply(prev: State, input: string): State {
       }
       return s;
     case "merge": {
-      const other = need(args[0]);
+      // --no-ff always records a merge commit, as GitHub's merge button and Git Flow do.
+      const noFf = args[0] === "--no-ff";
+      const other = need(noFf ? args[1] : args[0]);
       if (tip === undefined) throw new Error("nothing to merge into");
       if (ancestors(s, tip).has(other)) return s;
-      if (ancestors(s, other).has(tip)) {
+      if (!noFf && ancestors(s, other).has(tip)) {
         s.branches[s.head] = other;
         return s;
       }
