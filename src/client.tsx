@@ -52,14 +52,12 @@ const send = (msg: object) => socket?.readyState === WebSocket.OPEN && socket.se
 
 const at = (col: number, row: number) => deck.findIndex((s) => s.col === col && s.row === row);
 
-function move(p: Pos, dir: "left" | "right" | "up" | "down"): Pos {
+function move(p: Pos, dir: "up" | "down"): Pos {
   const s = deck[p.slide]!;
-  const forward = dir === "right" || dir === "down";
+  const forward = dir === "down";
   if (forward && p.step < s.steps) return { ...p, step: p.step + 1 };
   if (!forward && p.step > 0) return { ...p, step: p.step - 1 };
-  const i = { right: at(s.col + 1, 0), left: at(s.col - 1, 0), down: at(s.col, s.row + 1), up: at(s.col, s.row - 1) }[
-    dir
-  ];
+  const i = at(s.col, s.row + (forward ? 1 : -1));
   if (i < 0) return p;
   return { slide: i, step: forward ? 0 : deck[i]!.steps };
 }
@@ -161,6 +159,9 @@ function paint(host: HTMLElement, slide: Slide, ctx: Ctx): Mounted | undefined {
     target.dataset.n = String(i + 1);
     target.dataset.anim = marker.getAttribute("data-step") || "up";
     marker.remove();
+    // Highlight and strike paint an inline span, so they follow the words and not the block's full width.
+    if (target.dataset.anim === "mark" || target.dataset.anim === "strike")
+      target.append(h("span", { className: "ink" }, ...target.childNodes));
   });
   if (!slide.widget) return;
   return widgets[slide.widget.type]?.mount(host.querySelector<HTMLElement>(".widget")!, slide.widget.cfg, ctx);
@@ -304,9 +305,13 @@ function render() {
 document.addEventListener("keydown", (e) => {
   if (["INPUT", "TEXTAREA"].includes((e.target as HTMLElement).tagName) || e.metaKey || e.ctrlKey || e.altKey) return;
   const k = e.key.toLowerCase();
-  if (["pagedown", " "].includes(k)) go(next(view));
-  else if (k === "pageup") go(prev(view));
-  else if (k.startsWith("arrow")) go(move(view, k.slice(5) as "left" | "right" | "up" | "down"));
+  // A held key auto-repeats ~30 times a second and would race through slides.
+  if (e.repeat && ["pagedown", "pageup", " ", "arrowright", "arrowleft", "arrowup", "arrowdown"].includes(k))
+    return e.preventDefault();
+  // → and ← walk every slide like Space (and clickers): jumping columns would skip the slides stacked below.
+  if (["pagedown", " ", "arrowright"].includes(k)) go(next(view));
+  else if (["pageup", "arrowleft"].includes(k)) go(prev(view));
+  else if (k === "arrowup" || k === "arrowdown") go(move(view, k.slice(5) as "up" | "down"));
   else if (k === "escape" && canvas) toggleCanvas();
   else if (k === "escape" && overlay) toggle(overlay);
   else if (k === "enter" && canvas) toggleCanvas();

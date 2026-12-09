@@ -9,14 +9,14 @@ GDG On Campus TBIT × hack-IT-on
 ## The plan
 
 ```scene
-chip p1 "What Is Git ?" 12 30 18 12 l0
-chip p2 "Setup and Commands" 35 30 22 12 l2
-chip p3 "Branching and PRs" 61 30 22 12 l1
-chip p4 "Open source" 86 30 18 12 l3
-text s1 "Sayantani" 12 62 hidden
-text s2 "Yashwant & Dhrub" 35 62 hidden
-text s3 "Mehul" 61 62 hidden
-text s4 "Puskar & Soham" 86 62 hidden
+chip p1 "1 · What is Git?" 33 12 44 16 l0
+chip p2 "2 · Setup and commands" 33 37 44 16 l2
+chip p3 "3 · Branching and PRs" 33 62 44 16 l1
+chip p4 "4 · Open source" 33 87 44 16 l3
+text s1 "Sayantani" 74 12 hidden
+text s2 "Yashwant & Dhrub" 74 37 hidden
+text s3 "Mehul" 74 62 hidden
+text s4 "Puskar & Soham" 74 87 hidden
 arrow a1 p1 p2 hidden
 arrow a2 p2 p3 hidden
 arrow a3 p3 p4 hidden
@@ -28,14 +28,44 @@ step: show a3 s4, pulse p4
 
 ---
 
-## So, what problem are we solving?
+# So, what problem are we solving?
 
-You and three friends are building a college project.
+--
+
+## Imagine: a college project with three friends
+
+![Friend 1](friend-1-logo.png)
+
+### Friend 1
+
+Frontend
+
+|||
+
+![Friend 2](friend-2-logo.png)
+
+### Friend 2
+
+Backend
+
+|||
+
+![Friend 3](friend-3-logo.png)
+
+### Friend 3
+
+Authentication
+
+--
+
+## Now put it all together
+
+Everyone builds their part on their own laptop.
 
 ```scene
 box fe "Frontend" 18 22 l0
 box be "Backend" 50 22 l2
-box au "Login" 82 22 l3
+box au "Authentication" 82 22 l3
 box main "project folder" 50 78 28 18 l5
 arrow f1 fe main hidden
 arrow f2 be main hidden
@@ -181,6 +211,29 @@ Git takes the photo. GitHub is where you post it. {step:mark}
 |||
 
 ![Github Logo](github-logo.wine.png)
+
+--
+
+## A tour of a GitHub repository
+
+![A GitHub repository page with the repository name, current branch, branches and tags, commits, files and last commit messages labelled](github-repo-tour.png)
+
+???
+Walk the room around the page, top to bottom. The next slide lists each part.
+
+--
+
+## What's where on a repo page
+
+- **`owner / repo`**, top left: whose project it is, and its name {step}
+- **Tabs**: Code, Issues for bugs and ideas, Pull requests for proposed changes {step}
+- **Watch, Fork, Star**: follow it, copy it to your account, bookmark it {step}
+- **Branch dropdown**: which branch you're looking at {step}
+- **Branches and Tags**: every line of work, every release {step}
+- **Commits**: the full history, one snapshot at a time {step}
+- **File list**: each file with its last commit message and date {step}
+- **Green Code button**: the link to clone it {step}
+- **About**, on the right: description, website, topics, licence {step}
 
 --
 
