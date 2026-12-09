@@ -845,7 +845,17 @@ answer: 1
 
 A fork is **your own copy of someone else's repository**, on your GitHub account. {step}
 
-![Original repository forked into your fork](fork.jpg)
+```scene
+box orig "Original repo · them/project" 25 24 34 18 l0
+box fork "Your fork · you/project" 75 24 34 18 l2 hidden
+box lap "Your laptop" 75 80 26 16 l3 hidden
+arrow f orig fork "fork" hidden
+arrow c fork lap "git clone" hidden
+text t "stays untouched" 25 52 hidden
+step: show fork f, pulse fork
+step: show lap c, pulse lap
+step: show t, glow orig
+```
 
 --
 
