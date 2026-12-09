@@ -83,6 +83,7 @@ box    ID "Label" X Y [W H] [l0-l5] [hidden]    default size 20 x 18
 chip   ID "Label" X Y [W H] [l0-l5] [hidden]    pill shape, default size 13 x 9
 circle ID "Label" X Y [W H] [l0-l5] [hidden]    default 11 x 22; radius is the smaller side, so set H = 2 * W
 text   ID "Label" X Y [hidden]                  large plain text, no outline
+zone   ID "Label" X Y [W H] [l0-l5] [hidden]    dashed backdrop region, label top-left, drawn behind everything (e.g. "GitHub", "Your laptop")
 arrow  ID FROM TO ["label"] [hidden]            FROM and TO must be shapes declared above
 // a line starting with // is a comment
 ```

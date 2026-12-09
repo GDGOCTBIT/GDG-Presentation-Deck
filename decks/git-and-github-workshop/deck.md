@@ -66,21 +66,25 @@ Authentication
 
 ## Now put it all together
 
-Everyone builds their part on their own laptop.
+Everyone sends their files to one shared folder: WhatsApp, pen drive, email.
 
 ```scene
-box fe "Frontend" 18 22 l0
-box be "Backend" 50 22 l2
-box au "Authentication" 82 22 l3
-box main "project folder" 50 78 28 18 l5
-arrow f1 fe main hidden
-arrow f2 be main hidden
-arrow f3 au main hidden
-step: show f1 f2 f3
-step: pulse fe be au, glow main
-step: color main l1, label main "nothing works"
-step: pulse main
+box fe "Frontend" 17 14 24 15 l0
+box be "Backend" 50 14 24 15 l2
+box au "Authentication" 83 14 24 15 l3
+zone folder "Shared project folder" 50 76 92 40 l5
+chip f1 "index.html" 17 40 20 11 l0 hidden
+chip f2 "app.js" 50 40 16 11 l2 hidden
+chip f3 "app.js" 83 40 16 11 l3 hidden
+text lost "Backend's app.js is gone" 50 88 hidden
+step: show f1 f2 f3, pulse fe be au
+step: move f1 27 71, move f2 57 71
+step: move f3 57 71, hide f2, pulse f3
+step: show lost, color folder l1, label folder "Shared project folder · nothing works"
 ```
+
+???
+Both Backend and Authentication had a file called app.js. Whoever sent theirs last wins; the other person's work silently disappears. Nobody even knows which version is in the folder now.
 
 --
 
@@ -133,8 +137,6 @@ A system that **remembers every change** to your files over time. {step}
 
 Free, open source, and the version control system almost every developer uses. {step}
 
-![](the-origin-of-git-how-linuxs-version-control-crisis-led-to-v0-tk4tci98hsae1.jpg){step}
-
 Think of it as a **save-history** for your project, every save point is called a **commit**. {step}
 
 ```git-graph
@@ -143,6 +145,25 @@ Think of it as a **save-history** for your project, every save point is called a
 - commit
 - commit
 ```
+
+--
+
+## The very first commit
+
+2005: Linux lost its version control tool, so Linus Torvalds, who created Linux, wrote his own. {step}
+
+```terminal
+title: ~/git
+$ git log --reverse | head -5
+commit e83c5163316f89bfbde7d9ab23ca2e25604af290
+Author: Linus Torvalds <torvalds@linux-foundation.org>
+Date:   Thu Apr 7 15:13:13 2005 -0700
+
+    Initial revision of "git", the information manager from hell
+```
+
+???
+This is Git's own history: the very first commit of Git, stored in Git, still there 20 years later. Every commit has an ID, an author, a date and a message.
 
 --
 
@@ -161,6 +182,7 @@ arrow x2 gh b hidden
 arrow x3 gh c hidden
 step: show x1 x2 x3
 step: show ha hb hc, pulse a b c
+step: dim a ha x1, label a "Your laptop · broke", glow hb hc
 ```
 
 ???
@@ -847,6 +869,28 @@ Always switch to the branch you merge INTO first.
 
 ## When both sides change the same line
 
+```scene
+box orig "index.html: Hello" 50 12 34 15 l5
+box m "main: Hello BIT" 18 46 30 15 l0 hidden
+box f "feature-login: Hello GDGoC" 79 46 38 15 l2 hidden
+arrow a1 orig m "edit" hidden
+arrow a2 orig f "edit" hidden
+box mg "git merge" 50 86 34 15 l5 hidden
+arrow b1 m mg hidden
+arrow b2 f mg hidden
+step: show m a1, pulse m
+step: show f a2, pulse f
+step: show mg b1 b2, color mg l1, label mg "CONFLICT: which line?", pulse mg
+step: color mg l2, label mg "You pick: Hello BIT & GDGoC", glow mg
+```
+
+???
+Git merges different lines on its own. It only stops when both branches changed the same line, because it can't know which one you want. You decide, and you can even write a mix of both.
+
+--
+
+## What a conflict looks like
+
 ```text
 <<<<<<< HEAD
 <h1>Hello BIT</h1>
@@ -855,7 +899,7 @@ Always switch to the branch you merge INTO first.
 >>>>>>> feature-login
 ```
 
-- Git can't guess, so it asks you {step}
+- Top: what `main` has. Bottom: what the branch has {step}
 - Keep one, keep both, or write something new {step}
 - Delete the markers, then `git add` and `git commit` {step}
 
@@ -977,33 +1021,27 @@ step: show mg a4, glow mg
 ## The whole journey
 
 ```scene
-chip fork "Fork" 10 30 14 12 l0
-chip clone "Clone" 28 30 14 12 l0
-chip br "Branch" 46 30 14 12 l2
-chip push "Push" 64 30 14 12 l2
-chip pr "Pull request" 85 30 20 12 l1
-chip rev "Review" 64 74 14 12 l3 hidden
-chip mrg "Merge" 85 74 14 12 l5 hidden
-arrow a1 fork clone hidden
-arrow a2 clone br hidden
-arrow a3 br push hidden
-arrow a4 push pr hidden
-arrow a5 pr rev hidden
-arrow a6 rev mrg hidden
-step: glow fork
-step: show a1, unglow fork, glow clone
-step: show a2, unglow clone, glow br
-step: show a3, unglow br, glow push
-step: show a4, unglow push, glow pr
-step: show rev a5, unglow pr, glow rev
-step: show mrg a6, unglow rev, glow mrg
+zone gh "On GitHub" 50 24 96 44 l5
+zone pc "On your laptop" 50 77 96 40 l3
+box orig "Original repo" 22 27 26 18 l0
+box fork "Your fork" 80 27 24 18 l2 hidden
+box local "Your copy" 80 79 22 16 l2 hidden
+chip br "new commit" 24 79 22 13 l1 hidden
+arrow af orig fork "1 · fork" hidden
+arrow ac fork local "2 · clone" hidden
+arrow ab local br "3 · branch & commit" hidden
+arrow ap br fork "4 · push" hidden
+arrow apr fork orig "5 · pull request" hidden
+step: show fork af, pulse fork
+step: show local ac, pulse local
+step: show br ab, pulse br
+step: show ap, pulse fork
+step: hide af, show apr, pulse orig
+step: label orig "Original repo · merged!", glow orig
 ```
 
---
-
-## The guide, in one picture
-
-![A beginner's guide to GitHub collaboration: fork, clone, create branch, push and pull request](collaboration-guide.jpg)
+???
+Top half happens on github.com, bottom half on your laptop. Fork and pull request are buttons on GitHub; clone, branch, commit and push are commands. This is exactly what everyone does in the hands-on in a few minutes.
 
 --
 

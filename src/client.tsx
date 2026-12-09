@@ -3,13 +3,14 @@ import { widgets } from "../widgets";
 import { type Ctx, h, type Mounted } from "../widgets/types";
 import { openCanvas } from "./canvas";
 import type { Slide } from "./deck";
-import { Chrome, type Overlay } from "./ui/Chrome";
+import { Chrome, type Overlay, Remote } from "./ui/Chrome";
 import { mount } from "./ui/mui";
 
 type Pos = { slide: number; step: number };
 
 const slug = location.pathname.split("/")[2]!;
 const preview = new URLSearchParams(location.search).has("preview");
+const remote = new URLSearchParams(location.search).has("remote");
 const deck: Slide[] = await (await fetch(`/d/${slug}/deck.json`)).json();
 const { role }: { role: "presenter" | "viewer" } = await (await fetch("/me")).json();
 const presenter = role === "presenter";
@@ -46,6 +47,7 @@ let openedAt = performance.now();
 let shown: Pos = { slide: -1, step: -1 };
 let mounted: Mounted | undefined;
 let socket: WebSocket | undefined;
+let synced = false;
 let canvas: ReturnType<typeof openCanvas> | undefined;
 
 const send = (msg: object) => socket?.readyState === WebSocket.OPEN && socket.send(JSON.stringify(msg));
@@ -136,9 +138,11 @@ function connect() {
   socket.onmessage = (e) => {
     const m = JSON.parse(e.data);
     if (m.t === "reload") return location.reload();
+    if (remote && m.t !== "state") return;
     if (m.t === "react") return float(m.emoji);
     if (m.t === "confetti") return confetti();
     if (m.t === "pointer") return showLaser(m.x, m.y);
+    synced = true;
     live = { slide: m.slide, step: m.step };
     results = m.results;
     online = m.online;
@@ -291,6 +295,15 @@ function drawChrome() {
 }
 
 function render() {
+  if (remote) {
+    const tap = (to: Pos) => {
+      navigator.vibrate?.(15);
+      go(to);
+    };
+    return chrome(
+      <Remote presenter={drives} ready={synced} prev={() => tap(prev(view))} next={() => tap(next(view))} />,
+    );
+  }
   const slide = deck[view.slide]!;
   if (shown.slide !== view.slide) buildSlide(slide);
   for (const f of app.querySelectorAll<HTMLElement>(".frag"))
@@ -359,7 +372,14 @@ if (preview) {
   });
 }
 
-document.title = titles[0] ?? slug;
+// The remote lives in a pocket on stage: keep its screen awake (best effort; a refusal is harmless).
+if (remote && drives) {
+  const awake = () => navigator.wakeLock?.request("screen").catch(() => {});
+  awake();
+  document.addEventListener("visibilitychange", () => document.visibilityState === "visible" && awake());
+}
+
+document.title = remote ? `Remote · ${titles[0] ?? slug}` : (titles[0] ?? slug);
 if (!preview) connect();
 render();
 if (preview && hc === 1) toggleCanvas();
