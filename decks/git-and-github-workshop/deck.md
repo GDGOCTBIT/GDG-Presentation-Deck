@@ -1,3 +1,9 @@
+
+
+--
+
+## Title
+
 # Git And GitHub Workshop 
 
 Stop emailing `final_v2_REAL.zip`
@@ -165,6 +171,10 @@ Date:   Thu Apr 7 15:13:13 2005 -0700
 ???
 This is Git's own history: the very first commit of Git, stored in Git, still there 20 years later. Every commit has an ID, an author, a date and a message.
 
+--
+## "Every single project I have started has always started from me being frustrated  with other people being incompetant"
+![](linus-torvalds.jpg)
+ - Linus Torvalds
 --
 
 ## Distributed means everyone has everything
