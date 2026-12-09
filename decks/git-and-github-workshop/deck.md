@@ -898,7 +898,24 @@ Do this live on a demo repo. Stop at the Compare & pull request button.
 
 A pull request says: **"I made changes on my branch. Please review them and pull them in."** {step}
 
-![GitHub workflow: create a branch, add commits, open a pull request, discuss and review, merge and deploy](github-workflow.jpg)
+```scene
+box br "1 · Create a branch" 15 22 26 16 l0 hidden
+box cm "2 · Commit & push" 50 22 26 16 l2 hidden
+box pr "3 · Open a PR" 85 22 26 16 l3 hidden
+box rv "4 · Discuss & review" 85 78 26 16 l4 hidden
+box mg "5 · Merge" 50 78 26 16 l5 hidden
+arrow a1 br cm hidden
+arrow a2 cm pr hidden
+arrow a3 pr rv hidden
+arrow fx rv cm "fixes" hidden
+arrow a4 rv mg hidden
+step: show br, pulse br
+step: show cm a1, pulse cm
+step: show pr a2, pulse pr
+step: show rv a3, pulse rv
+step: show fx, pulse cm
+step: show mg a4, glow mg
+```
 
 --
 
