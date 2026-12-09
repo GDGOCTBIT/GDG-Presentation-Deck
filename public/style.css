@@ -329,6 +329,12 @@ main#app,
 .cols > div > :last-child {
   margin-bottom: 0;
 }
+/* Narrow cards can't fit long commands on one line, so inline code wraps there, outline and all. */
+.cols :not(pre) > code {
+  white-space: normal;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
 /* A card that opens with an image (the friend cards) centres its content under it. */
 .cols > div:has(> p:first-child > img:only-child) {
   text-align: center;
@@ -477,17 +483,26 @@ form.sandbox input {
 .slide .opt.mine {
   border-width: 4px;
   padding: calc(0.8em - 2px) calc(1.3em - 2px);
+  border-color: var(--blue);
+  background: color-mix(in srgb, var(--blue) 16%, var(--surface));
 }
 .slide .opt.right {
   border-color: var(--green);
+  background: color-mix(in srgb, var(--green) 16%, var(--surface));
 }
 .opt.right .bar {
   background: color-mix(in srgb, var(--green) 35%, transparent);
 }
 .opt.right span:last-of-type::after {
-  content: "  ✓ correct";
+  content: "  ✓";
   font-weight: 700;
-  font-size: 0.8em;
+}
+.slide .opt.wrong {
+  border-color: var(--red);
+  background: color-mix(in srgb, var(--red) 14%, var(--surface));
+}
+.opt.wrong .bar {
+  background: color-mix(in srgb, var(--red) 30%, transparent);
 }
 
 .scene {

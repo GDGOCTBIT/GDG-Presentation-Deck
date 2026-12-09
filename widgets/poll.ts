@@ -18,7 +18,8 @@ export const poll: Widget<Cfg> = {
     return { q, options, answer };
   },
 
-  steps: () => 0,
+  // One step: the presenter's next press reveals the right answer and closes voting.
+  steps: () => 1,
   accept: (cfg, v) => Number.isInteger(v) && (v as number) >= 0 && (v as number) < cfg.options.length,
   tally(cfg, answers) {
     const c = cfg.options.map(() => 0);
@@ -29,13 +30,15 @@ export const poll: Widget<Cfg> = {
   mount(host, cfg, ctx) {
     const opts = h("div", { className: "opts" });
     host.replaceChildren(h("h2", {}, cfg.q), opts);
+    let answered = false;
     opts.addEventListener("click", (e) => {
       const i = (e.target as HTMLElement).closest<HTMLElement>("[data-i]")?.dataset.i;
-      if (i !== undefined) ctx.answer(Number(i));
+      if (i !== undefined && !answered) ctx.answer(Number(i));
     });
 
     return {
-      update() {
+      update(step) {
+        answered = step >= 1;
         const c = (ctx.result() as number[] | undefined) ?? cfg.options.map(() => 0);
         const total = c.reduce((a, b) => a + b, 0);
         const mine = ctx.mine();
@@ -48,7 +51,8 @@ export const poll: Widget<Cfg> = {
               "button",
               {
                 type: "button",
-                className: `opt${mine === i ? " mine" : ""}${reveal && i === cfg.answer ? " right" : ""}`,
+                disabled: answered,
+                className: `opt${mine === i ? " mine" : ""}${answered && i === cfg.answer ? " right" : ""}${answered && mine === i && i !== cfg.answer ? " wrong" : ""}`,
               },
               bar,
               h("span", {}, label),
