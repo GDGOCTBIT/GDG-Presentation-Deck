@@ -318,7 +318,7 @@ Yashwant and Dhrub's part starts here. Walk the room: anyone without Git, pair t
 
 ## The installer asks about an editor
 
-![Left exit 12: keep Vim as the editor or pick VS Code, me installing Git](meme-vim-exit.jpg)
+![Left exit 12: keep Vim as the editor or pick VS Code, me installing Git](meme-vim-exit.jpg) 
 
 ???
 Seriously: choose VS Code or Notepad in the installer unless you already know Vim.
