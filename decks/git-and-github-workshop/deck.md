@@ -448,8 +448,8 @@ Refresh the GitHub page. Your code is there. {step}
 
 Some files must **never** be uploaded:
 
-- `.env`: passwords, API keys, tokens {step}
-- `node_modules/`, build output: huge and rebuildable {step}
+- `.env` : passwords, API keys, tokens {step}
+- `node_modules/` , build output: huge and rebuildable {step}
 
 List them in a file called `.gitignore` and Git pretends they don't exist. {step}
 
@@ -1107,15 +1107,6 @@ answer: 1
 
 ---
 
-## Swag time
-
-![Shut up and take my money: free GDG swag](meme-swag.jpg)
-
-???
-Announce winners and hand out swag.
-
----
-
 ## What you learned today
 
 - **Git** saves every version, **GitHub** shares it {step}
@@ -1141,22 +1132,3 @@ Compare with the word cloud from the start.
 ![Success kid: made a branch, merged it, and nobody's code broke](meme-success.jpg)
 
 --
-
-## Keep going
-
-- Pro Git book: [git-scm.com/book](https://git-scm.com/book) {step}
-- Learn branching, as a game: [learngitbranching.js.org](https://learngitbranching.js.org) {step}
-- GitHub Docs: [docs.github.com](https://docs.github.com) {step}
-- Follow us: **@gdgtbit** {step}
-
---
-
-# Thank you
-
-GDG On Campus TBIT × hack-IT-on
-
-`git push origin main` 🚀
-
-|||
-
-![Git + GitHub Workshop badge](event-logo.png)
