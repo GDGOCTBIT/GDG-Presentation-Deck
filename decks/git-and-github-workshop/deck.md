@@ -601,11 +601,13 @@ Branch, commit, open a PR, merge, delete the branch. Repeat.
 - commit
 - commit
 - checkout main
-- merge feature-login
+- merge --no-ff feature-login
+- branch -d feature-login
 - checkout -b fix-navbar
 - commit
 - checkout main
-- merge fix-navbar
+- merge --no-ff fix-navbar
+- branch -d fix-navbar
 ```
 
 --
@@ -620,10 +622,12 @@ A `develop` branch collects features. `main` only gets releases.
 - commit
 - checkout -b feature-cart
 - commit
+- commit
 - checkout develop
-- merge feature-cart
+- merge --no-ff feature-cart
+- branch -d feature-cart
 - checkout main
-- merge develop
+- merge --no-ff develop
 ```
 
 --

@@ -117,7 +117,7 @@ Use a scene for any process, flow, architecture or before/after diagram, and for
 
 ### git-graph: a live commit graph
 
-One git command per `- ` line, each one a step. Supported: `commit`, `branch NAME`, `checkout NAME`, `checkout -b NAME`, `merge NAME`, `rebase NAME`. A leading `git ` is optional. Start with `commit`; a branch must exist before you check it out. Commits are labelled C1, C2…, merge commits M…, and rebased copies get a `'`. Add `sandbox: true` to let the audience type their own commands under the graph.
+One git command per `- ` line, each one a step. Supported: `commit`, `branch NAME`, `branch -d NAME`, `checkout NAME`, `checkout -b NAME`, `merge NAME`, `merge --no-ff NAME`, `rebase NAME`. A plain `merge` fast-forwards when it can (the label just moves); use `merge --no-ff` to draw a merge commit, which is what GitHub's merge button and Git Flow do. A leading `git ` is optional. Start with `commit`; a branch must exist before you check it out. Commits are labelled C1, C2…, merge commits M…, and rebased copies get a `'`. Add `sandbox: true` to let the audience type their own commands under the graph.
 
 ```git-graph
 - commit
