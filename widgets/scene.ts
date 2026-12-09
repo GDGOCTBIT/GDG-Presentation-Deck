@@ -1,6 +1,6 @@
 import { tokens, type Widget } from "./types";
 
-type Kind = "box" | "chip" | "circle" | "text";
+type Kind = "box" | "chip" | "circle" | "text" | "zone";
 type Common = { id: string; label: string; color: number; shown: boolean; glow: boolean; dim: boolean };
 type Item = Common & { kind: Kind; x: number; y: number; w: number; h: number };
 type Arrow = Common & { from: string; to: string };
@@ -9,8 +9,14 @@ type Cfg = { start: State; steps: string[][][] };
 
 const W = 1000;
 const H = 500;
-const SIZE: Record<Kind, [number, number]> = { box: [200, 90], chip: [130, 46], circle: [110, 110], text: [320, 44] };
-const COLOR: Record<Kind, number> = { box: 0, chip: 2, circle: 3, text: 0 };
+const SIZE: Record<Kind, [number, number]> = {
+  box: [200, 90],
+  chip: [130, 46],
+  circle: [110, 110],
+  text: [320, 44],
+  zone: [460, 220],
+};
+const COLOR: Record<Kind, number> = { box: 0, chip: 2, circle: 3, text: 0, zone: 5 };
 const VERBS = new Set(["show", "hide", "move", "glow", "unglow", "dim", "undim", "pulse", "color", "label"]);
 
 const num = (s: string | undefined, what: string) => {
@@ -117,7 +123,7 @@ export function parseScene(body: string): Cfg {
       };
       continue;
     }
-    if (!(kind! in SIZE)) throw new Error(`scene: unknown shape "${kind}" (use box, chip, circle, text, arrow)`);
+    if (!(kind! in SIZE)) throw new Error(`scene: unknown shape "${kind}" (use box, chip, circle, text, zone, arrow)`);
     const k = kind as Kind;
     const extra = t.slice(5);
     const sizes = extra.filter((x) => Number.isFinite(Number(x))).map(Number);
@@ -186,9 +192,11 @@ step: show a2, move f 85 75, unglow stage, glow repo
     });
     marker.append(svgEl("path", { d: "M0 0 L10 5 L0 10 z", class: "arrowhead" }));
     defs.append(marker);
+    // Zones are backdrops (e.g. "GitHub", "Your laptop"), so they sit under arrows and shapes.
+    const zoneLayer = svgEl("g");
     const arrowLayer = svgEl("g");
     const itemLayer = svgEl("g");
-    svg.append(defs, arrowLayer, itemLayer);
+    svg.append(defs, zoneLayer, arrowLayer, itemLayer);
     host.replaceChildren(svg);
 
     const items = new Map<string, SVGGElement>();
@@ -202,11 +210,15 @@ step: show a2, move f 85 75, unglow stage, glow repo
             y: -it.h / 2,
             width: it.w,
             height: it.h,
-            rx: it.kind === "chip" ? it.h / 2 : 12,
+            rx: it.kind === "chip" ? it.h / 2 : it.kind === "zone" ? 24 : 12,
           }),
         );
-      g.append(svgEl("text", { "text-anchor": "middle", "dominant-baseline": "central" }));
-      itemLayer.append(g);
+      g.append(
+        it.kind === "zone"
+          ? svgEl("text", { x: -it.w / 2 + 22, y: -it.h / 2 + 30 })
+          : svgEl("text", { "text-anchor": "middle", "dominant-baseline": "central" }),
+      );
+      (it.kind === "zone" ? zoneLayer : itemLayer).append(g);
       items.set(it.id, g);
     }
     const arrows = new Map<string, { g: SVGGElement; path: SVGPathElement; tag: SVGGElement }>();

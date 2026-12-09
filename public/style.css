@@ -568,6 +568,17 @@ form.sandbox input {
 .scene .item.text text {
   font-size: 30px;
 }
+.scene .item.zone rect {
+  fill: color-mix(in srgb, var(--c) 12%, transparent);
+  stroke-dasharray: 10 8;
+  stroke-width: 2.5;
+}
+.scene .item.zone text {
+  font:
+    700 20px "Google Sans",
+    sans-serif;
+  letter-spacing: 0.02em;
+}
 .scene .item.text.glow text {
   fill: var(--ink);
   text-decoration: underline var(--now) 6px;

@@ -13,6 +13,7 @@ import KeyboardRounded from "@mui/icons-material/KeyboardRounded";
 import LoginRounded from "@mui/icons-material/LoginRounded";
 import QrCode2Rounded from "@mui/icons-material/QrCode2Rounded";
 import SensorsRounded from "@mui/icons-material/SensorsRounded";
+import SettingsRemoteRounded from "@mui/icons-material/SettingsRemoteRounded";
 import SpeakerNotesRounded from "@mui/icons-material/SpeakerNotesRounded";
 import {
   Box,
@@ -187,6 +188,47 @@ function LoginDialog({ open, onClose }: { open: boolean; onClose: () => void }) 
   );
 }
 
+/** The stage remote: two full-height buttons and nothing else, so the presenter can walk around with a phone. */
+export function Remote({
+  presenter,
+  ready,
+  prev,
+  next,
+}: {
+  presenter: boolean;
+  ready: boolean;
+  prev(): void;
+  next(): void;
+}) {
+  const [login, setLogin] = useState(!presenter);
+  if (!presenter)
+    return (
+      <Box sx={{ position: "fixed", inset: 0, display: "grid", placeItems: "center" }}>
+        <Button variant="contained" size="large" startIcon={<LoginRounded />} onClick={() => setLogin(true)}>
+          Presenter login
+        </Button>
+        <LoginDialog open={login} onClose={() => setLogin(false)} />
+      </Box>
+    );
+  const half = {
+    flex: 1,
+    borderRadius: 0,
+    bgcolor: "background.paper",
+    color: "text.primary",
+    "&:active": { bgcolor: "action.selected" },
+  };
+  return (
+    <Box sx={{ position: "fixed", inset: 0, display: "flex", gap: "3px", bgcolor: "text.primary" }}>
+      <Button aria-label="Previous" disabled={!ready} onClick={prev} sx={half}>
+        <ChevronLeftRounded sx={{ fontSize: "min(56vw, 18rem)" }} />
+      </Button>
+      <Button aria-label="Next" disabled={!ready} onClick={next} sx={half}>
+        <ChevronRightRounded sx={{ fontSize: "min(56vw, 18rem)" }} />
+      </Button>
+    </Box>
+  );
+}
+
 function CloseButton({ onClick }: { onClick: () => void }) {
   return (
     <IconButton aria-label="Close" onClick={onClick} sx={{ position: "absolute", right: 12, top: 12 }}>
@@ -310,6 +352,9 @@ export function Chrome({ s, a }: { s: ChromeState; a: ChromeActions }) {
                 </Tool>
                 <Tool title="Join QR code (Q)" onClick={() => a.toggle("qr")} pressed={s.overlay === "qr"}>
                   <QrCode2Rounded />
+                </Tool>
+                <Tool title="Phone remote" href={`/d/${s.slug}?remote`}>
+                  <SettingsRemoteRounded />
                 </Tool>
                 <Tool title="Edit deck" href={`/d/${s.slug}/edit`}>
                   <EditRounded />

@@ -29,6 +29,12 @@ test("scene rejects typos at save time", () => {
   expect(() => parseScene(`blob a "A" 1 1`)).toThrow("unknown shape");
 });
 
+test("scene zones take a size and can be revealed", () => {
+  const cfg = parseScene(`zone gh "GitHub" 50 25 90 40 l5 hidden\nstep: show gh`);
+  expect(cfg.start.items.gh).toMatchObject({ kind: "zone", w: 900, h: 200, color: 5, shown: false });
+  expect(stateAt(cfg, 1).items.gh!.shown).toBe(true);
+});
+
 test("walkthrough ranges and terminal blocks", () => {
   expect(walkthrough.parse("focus: 1-2 | 3\na\nb\nc").focus).toEqual([[[1, 2]], [[3, 3]]]);
   expect(() => walkthrough.parse("focus: 4\na")).toThrow("bad line range");

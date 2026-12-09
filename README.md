@@ -74,7 +74,8 @@ Local development reads and commits decks on GitHub with the token in `.dev.vars
 | `/d/<slug>/edit` | The editor. Drafts save within a second and reach viewers at once; **Publish** commits to GitHub |
 
 **Everyone:** <kbd>Space</kbd> <kbd>→</kbd> next · <kbd>←</kbd> previous · <kbd>↑</kbd> <kbd>↓</kbd> within a column · <kbd>O</kbd> canvas · <kbd>F</kbd> fullscreen · <kbd>?</kbd> shortcuts · swipe on phones<br>
-**Presenter:** <kbd>N</kbd> notes · <kbd>L</kbd> laser · <kbd>C</kbd> confetti · <kbd>Q</kbd> join QR code
+**Presenter:** <kbd>N</kbd> notes · <kbd>L</kbd> laser · <kbd>C</kbd> confetti · <kbd>Q</kbd> join QR code<br>
+**Phone remote:** open `/d/<slug>?remote` on your phone (or the remote button in the presenter bar) for two full-screen buttons, ← and →, that move the deck for everyone.
 
 The QR code shows the address the presenter's browser uses, so present from the public address, not `localhost`.
 
