@@ -183,6 +183,8 @@ function buildSlide(slide: Slide) {
     },
     since: () => performance.now() - (!preview && view.slide === live.slide ? liveSince : openedAt),
   });
+  // Warm the cache for the next slide's images so the presenter's next move shows instantly.
+  for (const [, src] of deck[n + 1]?.html.matchAll(/<img\b[^>]*?\bsrc="([^"]+)"/g) ?? []) new Image().src = src!;
 }
 
 function paintThumb(host: HTMLElement, slide: Slide) {
