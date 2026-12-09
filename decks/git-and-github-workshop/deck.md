@@ -549,7 +549,27 @@ Mehul's part starts here. Walk the graph: main has two commits, we branch off, t
 - Making a branch copies the whole project {step:strike}
 - Creating one is instant and free {step:mark}
 
-![Branches diverging from main](branches.jpg)
+```scene
+circle c1 "C1" 12 72 7 14
+circle c2 "C2" 30 72 7 14
+circle c3 "C3" 48 72 7 14
+circle c4 "C4" 66 72 7 14 l2 hidden
+circle c5 "C5" 82 72 7 14 l2 hidden
+arrow h1 c1 c2
+arrow h2 c2 c3
+arrow h3 c3 c4 hidden
+arrow h4 c4 c5 hidden
+chip main "main" 40 22 14 13 l0
+arrow pm main c3
+chip fb "feature/login" 76 22 22 13 l2 hidden
+arrow p3 fb c3 hidden
+arrow p4 fb c4 hidden
+arrow p5 fb c5 hidden
+step: show fb p3, pulse fb
+step: show c4 h3 p4, hide p3, move fb 66 22
+step: show c5 h4 p5, hide p4, move fb 80 22
+step: pulse main, glow main
+```
 
 ???
 Git doesn't duplicate files. A branch is a tiny file holding one commit ID.
