@@ -653,12 +653,33 @@ answer: 1
 
 --
 
-## Real life: branches on GitHub
+## Real life: how Uber builds features
 
-![A GitHub repository page with the current branch, branch count, commits and files labelled](github-repo-tour.png)
+Many features, one codebase.
+
+```scene
+box main "main · the Uber app" 50 11 34 15 l5
+box ride "feature-ride" 17 42 26 15 l0 hidden
+box nav "feature-navigation" 50 42 30 15 l3 hidden
+box pay "feature-payment" 83 42 26 15 l1 hidden
+arrow b1 main ride hidden
+arrow b2 main nav hidden
+arrow b3 main pay hidden
+text t1 "Ride booking" 17 60 hidden
+text t2 "Driver navigation" 50 60 hidden
+text t3 "Payments" 83 60 hidden
+box app "main · updated Uber app" 50 88 34 15 l5 hidden
+arrow m1 ride app hidden
+arrow m2 nav app hidden
+arrow m3 pay app hidden
+step: show ride nav pay b1 b2 b3
+step: show t1 t2 t3, pulse ride nav pay
+step: hide t1 t2 t3, show app m1 m2 m3, glow app
+step: pulse app
+```
 
 ???
-Point out the branch dropdown, "14 Branches", and "233 commits ahead of master".
+Three teams, three branches: feature-ride, feature-navigation, feature-payment. Nobody waits for anybody, and the live app never breaks. When a feature is ready it merges back into main.
 
 --
 
@@ -718,15 +739,6 @@ sandbox: true
 
 ???
 Everyone types on their own phone. Ask them to make a branch, two commits, then go back to main.
-
---
-
-## Putting it together: Uber
-
-![Uber's development flow: ride, navigation and payment on separate branches merged into main](uber-flow.jpg)
-
-???
-Three teams, three branches: feature-ride, feature-navigation, feature-payment. Nobody waits for anybody, and the live app never breaks. When a feature is ready it merges into main. That's next.
 
 ---
 
