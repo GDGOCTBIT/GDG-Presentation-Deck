@@ -1,139 +1,22 @@
-# Git and GitHub Workshop
+# Git And GitHub Workshop
 
-Stop emailing `final_v2_REAL.zip`.
+Stop emailing `final_v2_REAL.zip`
 
-GDG On Campus TBIT × hack-IT-on · Thursday, 10 December 2026 · TBIT Seminar Hall
-
-???
-Put this on the projector while people walk in. Press Q to show the join QR code once the hall is mostly full.
-
---
-
-## Join the live deck
-
-Scan the QR code on screen. Polls, quizzes and reactions happen **on your phone**. {step}
-
-Tap an emoji any time. The whole hall sees it. {step}
-
-```ask
-q: In one word, what is Git to you right now?
-```
-
-???
-Press Q for the QR code. Let the word cloud fill up: expect "confusing", "no idea", "GitHub". We ask the same question at the very end.
+GDG On Campus TBIT × hack-IT-on 
 
 ---
-
-## Today's commits
-
-```terminal
-title: ~/workshop
-$ git log --oneline --reverse
-a1f9c2e  Opening: welcome and speeches
-7c3e81b  GDG On Campus and hack-IT-on
-e42d09a  Git and GitHub, from zero
-5b8f1d4  Setup and your first commit
-9c0ffee  Branching, merging and pull requests
-d00d1e5  Open source and hands-on
-f4ce0ff  Quiz, swag and goodbye
-```
-
-Laptop open? GitHub account ready? Let's go. {step}
-
----
-
-# Welcome
-
-Glad you're here. {step}
-
-Two clubs, one afternoon, and your first pull request. {step}
-
-|||
-
-![Git + GitHub Workshop badge](event-logo.png)
-
-???
-Host welcomes the guests and the audience, then invites the first speaker.
-
---
-
-## A word from Shanta Ma'am
-
-![Git + GitHub Workshop](event-logo.png)
-
-???
-Invite Shanta Ma'am to the stage.
-
---
-
-## A word from Sabyasachi Sir
-
-![Git + GitHub Workshop](event-logo.png)
-
-???
-Invite Sabyasachi Sir to the stage.
-
----
-
-## GDG On Campus TBIT
-
-A student community, supported by Google, for anyone who wants to **learn, build and ship** technology. {step}
-
-- Workshops like today's {step}
-- Study jams and speaker sessions {step}
-- Hackathons and team projects {step}
-- A place to meet people who build things {step}
-
-???
-GDGoC orientation. Keep it short and friendly: what we do and how to join (Instagram @gdgtbit).
-
---
-
-## The people behind it
-
-| Team | Members |
-|---|---|
-| Organizers | Ritam Saha, Soham Maity, Tanisha Naskar {step:left} |
-| Leads | Aritra Mondal, Surajit Sadhukhan, Susobhan Pradhan, Sayan Mahato, Pushkar Nath, Mehul Kumar Shingh, Sayantani Manna, Yashwant Shingh {step:left} |
-| Core team | Aman Imam, Swagato Ghosh, Dhrub Dubey, Aritra Das, Sayan Karmakar, Sankalan Pal {step:left} |
-| Rookie team | Ananda Koiri, Ayush Shaw, Sohini Biswas, Souvik Saha {step:left} |
-
-???
-Ask each group to wave as their row appears.
-
----
-
-## Our partner for today
-
-![hack-IT-on, the official coding club of TBIT](hack-it-on.png)
-
-The official coding club of TBIT. {step}
-
-???
-Hand over to the hack-IT-on representative for their introduction.
-
----
-
-# git checkout -b you
-
-Today you go from zero to your first pull request.
-
-???
-This is the start of the main event. Pause on this slide for a second: it's the poster line.
-
---
 
 ## The plan
 
 ```scene
-chip p1 "What Git is" 12 30 18 12 l0
-chip p2 "Setup and commands" 35 30 22 12 l2
+chip p1 "What Is Git ?" 12 30 18 12 l0
+chip p2 "Setup and Commands" 35 30 22 12 l2
 chip p3 "Branching and PRs" 61 30 22 12 l1
 chip p4 "Open source" 86 30 18 12 l3
 text s1 "Sayantani" 12 62 hidden
-text s2 "Yashwant and Dhrub" 35 62 hidden
+text s2 "Yashwant & Dhrub" 35 62 hidden
 text s3 "Mehul" 61 62 hidden
-text s4 "Puskar and Soham" 86 62 hidden
+text s4 "Puskar & Soham" 86 62 hidden
 arrow a1 p1 p2 hidden
 arrow a2 p2 p3 hidden
 arrow a3 p3 p4 hidden
@@ -163,9 +46,6 @@ step: color main l1, label main "nothing works"
 step: pulse main
 ```
 
-???
-Sayantani's part starts here. Everyone edits the same folder, shares it on WhatsApp or a pen drive, and one day it simply stops working.
-
 --
 
 ## And then...
@@ -177,9 +57,6 @@ Sayantani's part starts here. Everyone edits the same folder, shares it on Whats
 ```ask
 q: What would you do?
 ```
-
-???
-Let them answer: "Ctrl+Z", "undo", "restore a backup", "keep copies". All reasonable, all painful at scale.
 
 --
 
@@ -219,7 +96,7 @@ A system that **remembers every change** to your files over time. {step}
 
 Free, open source, and the version control system almost every developer uses. {step}
 
-Think of it as a **save-history** for your project: every save point is called a **commit**. {step}
+Think of it as a **save-history** for your project, every save point is called a **commit**. {step}
 
 ```git-graph
 - commit
@@ -227,9 +104,6 @@ Think of it as a **save-history** for your project: every save point is called a
 - commit
 - commit
 ```
-
-???
-Each dot is a save point with a message. You can jump back to any of them.
 
 --
 
@@ -255,7 +129,7 @@ Every developer has the complete project and its whole history on their own mach
 
 --
 
-## Distributed, explained
+## Distributed, explained XD
 
 ![Oprah: you get the full history, everyone gets the full history](meme-oprah.jpg)
 
@@ -303,6 +177,10 @@ Git takes the photo. GitHub is where you post it. {step:mark}
 - Code review and discussion {step}
 - Open source: millions of projects you can join {step}
 - A public profile that works like a portfolio {step}
+
+|||
+
+![Github Logo](github-logo.wine.png)
 
 --
 
