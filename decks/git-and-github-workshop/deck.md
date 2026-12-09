@@ -4,6 +4,12 @@ Stop emailing `final_v2_REAL.zip`
 
 GDG On Campus TBIT × hack-IT-on 
 
+--
+
+## Powered by React Kolkata & InnovateX
+
+
+
 ---
 
 ## The plan
@@ -81,7 +87,8 @@ step: pulse main
 ## And then...
 
 - Someone changes a file that worked perfectly **yesterday** {step}
-- Nobody remembers what the original looked like {step}
+- Nobody remembers what the original file 
+looked like {step}
 - Two people have **different versions** of the same file {step}
 
 ```ask
@@ -125,6 +132,8 @@ A system that **remembers every change** to your files over time. {step}
 ## Meet Git
 
 Free, open source, and the version control system almost every developer uses. {step}
+
+![](the-origin-of-git-how-linuxs-version-control-crisis-led-to-v0-tk4tci98hsae1.jpg){step}
 
 Think of it as a **save-history** for your project, every save point is called a **commit**. {step}
 
@@ -194,7 +203,7 @@ Git takes the photo. GitHub is where you post it. {step:mark}
 
 --
 
-## Not the same thing
+## Same same but different
 
 ![Spider-Man pointing at Spider-Man: Git and GitHub](meme-git-vs-github.jpg)
 
