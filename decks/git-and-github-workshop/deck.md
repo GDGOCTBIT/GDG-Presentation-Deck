@@ -1,8 +1,4 @@
-
-
 --
-
-## Title
 
 # Git And GitHub Workshop 
 
